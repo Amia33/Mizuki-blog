@@ -45,4 +45,22 @@
   "images": {
     "binding": "IMAGES",
   },
+  "previews": {
+    "kv_namespaces": [
+      {
+        "binding": "SESSION",
+        "id": "61124610b64542c681beaa8ab1406f30",
+      },
+    ],
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "mizuki-blog",
+        "database_id": "0cb7487d-ad12-4818-9a76-67d33b105f4f",
+      },
+    ],
+    "images": {
+      "binding": "IMAGES",
+    },
+  },
 }
