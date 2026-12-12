@@ -19,6 +19,7 @@
   "observability": {
     "enabled": true,
     "logs": { "enabled": true },
+    "traces": { "enabled": true },
     "issues": { "enabled": true },
   },
   "assets": {
