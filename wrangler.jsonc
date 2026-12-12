@@ -18,8 +18,8 @@
   ],
   "observability": {
     "enabled": true,
-    "logs": { "enabled": true },
-    "traces": { "enabled": true },
+    "logs": { "enabled": true, "destinations": ["grafana-logs"] },
+    "traces": { "enabled": true, "destinations": ["grafana-traces"] },
     "issues": { "enabled": true },
   },
   "assets": {
