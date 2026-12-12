@@ -155,3 +155,18 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+.wrangler/
+worker-configuration.d.ts
+
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+.commandcode
