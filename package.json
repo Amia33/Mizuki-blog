@@ -60,5 +60,6 @@
     "!(*.{css,js,mjs,cjs,ts,mts,cts})": [
       "prettier --write --ignore-unknown"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
