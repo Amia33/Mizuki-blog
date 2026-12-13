@@ -162,11 +162,8 @@ vite.config.ts.timestamp-*
 # jetbrains setting folder
 .idea/
 
-.wrangler/
-worker-configuration.d.ts
-
 .dev.vars*
 !.dev.vars.example
-!.env.example
 
 .commandcode
+.cloudflare/

@@ -4,5 +4,4 @@
 # ERR_PNPM_IGNORED_BUILDS.
 allowBuilds:
   argon2: true
-  esbuild: true
   workerd: true
