@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import eslintConfigPrettier from "eslint-config-prettier/flat";
 
 export default defineConfig([
-  globalIgnores([".astro", "worker-configuration.d.ts", "dist"]),
+  globalIgnores([".astro", ".cloudflare", "upstream"]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts}"],
     plugins: { js },
