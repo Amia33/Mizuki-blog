@@ -1,0 +1,98 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { AUTO_MODE, DARK_MODE, LIGHT_MODE } from "@constants/constants";
+---
+
+<div
+  id="theme-switch"
+  class="theme-switch relative z-50"
+  role="menu"
+  tabindex="-1"
+>
+  <button
+    id="scheme-switch"
+    aria-label="Light/Dark Mode"
+    type="button"
+    class="btn-plain scale-animation relative h-11 w-11 rounded-lg active:scale-90"
+  >
+    <span
+      data-theme-icon={LIGHT_MODE}
+      class="absolute inset-0 flex items-center justify-center"
+    >
+      <Icon
+        name="material-symbols:wb-sunny-outline-rounded"
+        class="text-[1.25rem]"
+      />
+    </span>
+    <span
+      data-theme-icon={DARK_MODE}
+      class="absolute inset-0 flex items-center justify-center"
+    >
+      <Icon
+        name="material-symbols:dark-mode-outline-rounded"
+        class="text-[1.25rem]"
+      />
+    </span>
+    <span
+      data-theme-icon={AUTO_MODE}
+      class="absolute inset-0 flex items-center justify-center"
+    >
+      <Icon
+        name="material-symbols:radio-button-partial-outline"
+        class="text-[1.25rem]"
+      />
+    </span>
+  </button>
+
+  <div
+    id="light-dark-panel"
+    class="theme-panel float-panel float-panel-closed absolute -right-2 top-11 pt-5 transition"
+  >
+    <div class="card-base float-panel p-2">
+      <button
+        type="button"
+        data-theme-mode={LIGHT_MODE}
+        class="btn-plain scale-animation mb-0.5 flex h-9 w-full items-center justify-start gap-3 rounded-lg px-3 font-medium"
+      >
+        <Icon
+          name="material-symbols:wb-sunny-outline-rounded"
+          class="text-[1.25rem]"
+        />
+        {i18n(I18nKey.lightMode)}
+      </button>
+      <button
+        type="button"
+        data-theme-mode={DARK_MODE}
+        class="btn-plain scale-animation mb-0.5 flex h-9 w-full items-center justify-start gap-3 rounded-lg px-3 font-medium"
+      >
+        <Icon
+          name="material-symbols:dark-mode-outline-rounded"
+          class="text-[1.25rem]"
+        />
+        {i18n(I18nKey.darkMode)}
+      </button>
+      <button
+        type="button"
+        data-theme-mode={AUTO_MODE}
+        class="btn-plain scale-animation flex h-9 w-full items-center justify-start gap-3 rounded-lg px-3 font-medium"
+      >
+        <Icon
+          name="material-symbols:radio-button-partial-outline"
+          class="text-[1.25rem]"
+        />
+        {i18n(I18nKey.systemMode)}
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .theme-switch:hover .theme-panel,
+  .theme-switch:focus-within .theme-panel {
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>

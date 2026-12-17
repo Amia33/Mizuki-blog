@@ -1,0 +1,27 @@
+---
+import type { GetStaticPaths, Page } from "astro";
+import Pagination from "@components/control/Pagination.astro";
+import PostPage from "@components/PostPage.astro";
+import { siteConfig } from "@siteconfig";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPosts, type PostView } from "@utils/content-utils";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const allBlogPosts = await getSortedPosts();
+  return paginate(allBlogPosts, {
+    pageSize: siteConfig.pagination.postsPerPage,
+  });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: Page<PostView> };
+const len = page.data.length;
+---
+
+<MainGridLayout>
+  <PostPage page={page} />
+  <Pagination
+    class="onload-animation mx-auto"
+    page={page}
+    style={`animation-delay: calc(var(--content-delay) + ${len * 50}ms)`}
+  />
+</MainGridLayout>

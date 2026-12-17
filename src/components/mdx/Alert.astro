@@ -1,0 +1,36 @@
+---
+interface Props {
+  type?:
+    | "note"
+    | "tip"
+    | "important"
+    | "warning"
+    | "caution"
+    | "info"
+    | "success"
+    | "error";
+  title?: string;
+}
+
+const { type = "info", title } = Astro.props;
+
+const alertClass = {
+  note: "alert-info",
+  info: "alert-info",
+  tip: "alert-success",
+  success: "alert-success",
+  important: "alert-warning",
+  warning: "alert-warning",
+  caution: "alert-error",
+  error: "alert-error",
+}[type];
+---
+
+<div role="alert" class:list={["alert my-4", alertClass]}>
+  <div class="min-w-0">
+    {title && <div class="font-bold">{title}</div>}
+    <div class="prose prose-sm max-w-none dark:prose-invert">
+      <slot />
+    </div>
+  </div>
+</div>

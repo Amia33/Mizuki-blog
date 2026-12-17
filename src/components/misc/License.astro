@@ -1,0 +1,56 @@
+---
+import { Icon } from "astro-icon/components";
+import { licenseConfig, profileConfig } from "@siteconfig";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+
+interface Props {
+  title: string;
+  slug: string;
+  pubDate: Date;
+  class?: string;
+}
+
+const { title, pubDate } = Astro.props;
+const className = Astro.props.class;
+const postUrl = decodeURIComponent(Astro.url.toString());
+---
+
+<div
+  class:list={[
+    "relative overflow-hidden bg-base-200 px-6 py-5 transition",
+    className,
+  ]}
+>
+  <div class="text-75 font-bold transition">{title}</div>
+  <a href={postUrl} class="link text-primary">
+    {postUrl}
+  </a>
+  <div class="mt-2 flex gap-6">
+    <div>
+      <div class="text-30 text-sm transition">{i18n(I18nKey.author)}</div>
+      <div class="text-75 line-clamp-2 transition">{profileConfig.name}</div>
+    </div>
+    <div>
+      <div class="text-30 text-sm transition">{i18n(I18nKey.publishedAt)}</div>
+      <div class="text-75 line-clamp-2 transition">
+        {formatDateToYYYYMMDD(pubDate)}
+      </div>
+    </div>
+    <div>
+      <div class="text-30 text-sm transition">{i18n(I18nKey.license)}</div>
+      <a
+        href={licenseConfig.url}
+        target="_blank"
+        class="link line-clamp-2 text-primary"
+      >
+        {licenseConfig.name}
+      </a>
+    </div>
+  </div>
+  <Icon
+    name="fa6-brands:creative-commons"
+    class="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-[15rem] text-base-content/5 transition"
+  />
+</div>

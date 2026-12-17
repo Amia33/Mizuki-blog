@@ -1,0 +1,98 @@
+---
+import type { MarkdownHeading } from "astro";
+import { siteConfig } from "@siteconfig";
+import { url } from "@utils/url-utils";
+
+interface Props {
+  class?: string;
+  headings: MarkdownHeading[];
+}
+
+let { headings = [] } = Astro.props;
+
+let minDepth = 10;
+for (const heading of headings) {
+  minDepth = Math.min(minDepth, heading.depth);
+}
+
+const className = Astro.props.class;
+const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
+
+const removeTailingHash = (text: string) => {
+  const lastIndexOfHash = text.lastIndexOf("#");
+  if (lastIndexOfHash !== text.length - 1) {
+    return text;
+  }
+  return text.substring(0, lastIndexOfHash);
+};
+
+const visibleHeadings = headings
+  .filter((heading) => heading.depth < minDepth + siteConfig.toc.depth)
+  .map((heading) => ({
+    ...heading,
+    text: removeTailingHash(heading.text),
+  }));
+
+let heading1Count = 0;
+const entries = visibleHeadings.map((heading) => ({
+  ...heading,
+  num: heading.depth === minDepth ? ++heading1Count : null,
+}));
+---
+
+{isPostsRoute && entries.length > 0 && (
+  <nav
+    class:list={[className, "flex flex-col gap-1"]}
+    aria-label="Table of contents"
+  >
+    {entries.map((heading) => (
+      <a
+        href={`#${heading.slug}`}
+        data-toc-link={heading.slug}
+        class:list={[
+          "toc-link relative flex min-h-9 items-center gap-2 rounded-xl px-2 py-2 transition hover:bg-base-200 active:bg-base-300",
+          {
+            "ml-4": heading.depth === minDepth + 1,
+            "ml-8": heading.depth === minDepth + 2,
+          },
+        ]}
+      >
+        <div
+          class:list={[
+            "flex h-5 w-5 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition",
+            {
+              "bg-base-200 text-primary": heading.depth === minDepth,
+            },
+          ]}
+        >
+          {heading.depth === minDepth && heading.num}
+          {heading.depth === minDepth + 1 && (
+            <div class="h-2 w-2 rounded-[0.1875rem] bg-base-200 transition"></div>
+          )}
+          {heading.depth === minDepth + 2 && (
+            <div class="h-1.5 w-1.5 rounded-sm bg-base-content/10 transition"></div>
+          )}
+        </div>
+        <div
+          class:list={[
+            "text-sm transition",
+            {
+              "text-base-content/60":
+                heading.depth === minDepth || heading.depth === minDepth + 1,
+              "text-base-content/40": heading.depth === minDepth + 2,
+            },
+          ]}
+        >
+          {heading.text}
+        </div>
+      </a>
+    ))}
+  </nav>
+)}
+
+<style>
+  .toc-link.toc-active {
+    background-color: var(--toc-btn-hover);
+    color: var(--color-primary);
+  }
+</style>

@@ -1,0 +1,177 @@
+---
+import path from "node:path";
+import { render } from "astro:content";
+import { Icon } from "astro-icon/components";
+import License from "@components/misc/License.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import Markdown from "@components/misc/Markdown.astro";
+import PostMetadata from "@components/PostMeta.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { profileConfig, siteConfig, licenseConfig } from "@siteconfig";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPosts, type PostView } from "@utils/content-utils";
+import { getDir, getPostUrlBySlug } from "@utils/url-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
+
+export async function getStaticPaths() {
+  const blogEntries = await getSortedPosts();
+  return blogEntries.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props as { post: PostView };
+const { Content, headings } = await render(post.entry);
+const { data } = post;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: data.title,
+  description: data.description || data.title,
+  keywords: data.tags,
+  author: {
+    "@type": "Person",
+    name: profileConfig.name,
+    url: Astro.site,
+  },
+  datePublished: formatDateToYYYYMMDD(data.published),
+  inLanguage: data.lang || siteConfig.lang,
+};
+---
+
+<MainGridLayout
+  banner={data.image}
+  title={data.title}
+  description={data.description}
+  lang={data.lang || undefined}
+  setOGTypeArticle={true}
+  headings={headings}
+>
+  <script
+    is:inline
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify(jsonLd)}
+  ></script>
+
+  <div class="relative mb-4 flex w-full overflow-hidden rounded-[var(--radius-large)]">
+    <div
+      id="post-container"
+      data-pagefind-body
+      class="card-base relative z-10 w-full px-6 pb-4 pt-6 md:px-9"
+    >
+      <div class="text-30 onload-animation mb-3 flex flex-row gap-5 transition">
+        <div class="flex flex-row items-center">
+          <div class="mr-2 flex h-6 w-6 items-center justify-center rounded-md bg-base-content/5 text-base-content/50 transition">
+            <Icon name="material-symbols:notes-rounded" />
+          </div>
+          <div class="text-sm">
+            {post.words}{" "}
+            {i18n(post.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+          </div>
+        </div>
+        <div class="flex flex-row items-center">
+          <div class="mr-2 flex h-6 w-6 items-center justify-center rounded-md bg-base-content/5 text-base-content/50 transition">
+            <Icon name="material-symbols:schedule-outline-rounded" />
+          </div>
+          <div class="text-sm">
+            {post.minutes}{" "}
+            {i18n(
+              post.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount,
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div class="onload-animation relative">
+        <div
+          data-pagefind-weight="10"
+          data-pagefind-meta="title"
+          class="text-90 relative mb-3 block w-full font-bold text-3xl transition md:text-[2.25rem]/[2.75rem] md:before:absolute md:before:left-[-1.125rem] md:before:top-[0.75rem] md:before:h-5 md:before:w-1 md:before:rounded-md md:before:bg-primary md:before:content-['']"
+        >
+          {data.title}
+        </div>
+      </div>
+
+      <div class="onload-animation">
+        <PostMetadata
+          class="mb-5"
+          published={data.published}
+          updated={data.updated}
+          tags={data.tags}
+          category={data.category}
+        />
+        {!data.image && (
+          <div class="mb-5 border-b border-dashed border-base-content/10"></div>
+        )}
+      </div>
+
+      {data.image && (
+        <ImageWrapper
+          id="post-cover"
+          src={data.image}
+          basePath={path.join("content/posts/", getDir(post.id))}
+          class="banner-container onload-animation mb-8 rounded-xl"
+        />
+      )}
+
+      <Markdown class="markdown-content onload-animation mb-6">
+        <Content />
+      </Markdown>
+
+      {licenseConfig.enable && (
+        <License
+          title={data.title}
+          slug={post.slug}
+          pubDate={data.published}
+          class="license-container onload-animation mb-6 rounded-xl"
+        />
+      )}
+    </div>
+  </div>
+
+  <div class="mb-4 flex w-full flex-col justify-between gap-4 overflow-hidden md:flex-row">
+    <a
+      href={post.next ? getPostUrlBySlug(post.next.slug) : "#"}
+      class:list={[
+        "w-full overflow-hidden font-bold active:scale-95",
+        { "pointer-events-none": !post.next },
+      ]}
+    >
+      {post.next && (
+        <div class="btn-card flex h-[3.75rem] w-full max-w-full items-center justify-start! gap-4 rounded-2xl px-4">
+          <Icon
+            name="material-symbols:chevron-left-rounded"
+            class="text-[2rem] text-primary"
+          />
+          <div class="text-75 max-w-[calc(100%_-_3rem)] overflow-hidden whitespace-nowrap text-ellipsis transition">
+            {post.next.title}
+          </div>
+        </div>
+      )}
+    </a>
+
+    <a
+      href={post.prev ? getPostUrlBySlug(post.prev.slug) : "#"}
+      class:list={[
+        "w-full overflow-hidden font-bold active:scale-95",
+        { "pointer-events-none": !post.prev },
+      ]}
+    >
+      {post.prev && (
+        <div class="btn-card flex h-[3.75rem] w-full max-w-full items-center justify-end! gap-4 rounded-2xl px-4">
+          <div class="text-75 max-w-[calc(100%_-_3rem)] overflow-hidden whitespace-nowrap text-ellipsis transition">
+            {post.prev.title}
+          </div>
+          <Icon
+            name="material-symbols:chevron-right-rounded"
+            class="text-[2rem] text-primary"
+          />
+        </div>
+      )}
+    </a>
+  </div>
+</MainGridLayout>

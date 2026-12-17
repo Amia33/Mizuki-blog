@@ -1,0 +1,210 @@
+.custom-md h1 {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+}
+
+.custom-md h1 .anchor,
+.custom-md h2 .anchor,
+.custom-md h3 .anchor,
+.custom-md h4 .anchor,
+.custom-md h5 .anchor,
+.custom-md h6 .anchor {
+  margin-left: 0.2ch;
+  padding: 0.125rem;
+  opacity: 0;
+  user-select: none;
+  text-decoration: none !important;
+  transition: opacity 0.2s ease;
+}
+
+.custom-md h1 .anchor-icon,
+.custom-md h2 .anchor-icon,
+.custom-md h3 .anchor-icon,
+.custom-md h4 .anchor-icon,
+.custom-md h5 .anchor-icon,
+.custom-md h6 .anchor-icon {
+  margin: 0 0.45ch;
+}
+
+.custom-md h1:hover .anchor,
+.custom-md h2:hover .anchor,
+.custom-md h3:hover .anchor,
+.custom-md h4:hover .anchor,
+.custom-md h5:hover .anchor,
+.custom-md h6:hover .anchor {
+  opacity: 1 !important;
+}
+
+.custom-md a:not(.no-styling) {
+  position: relative;
+  display: inline-block;
+  border-radius: 0.375rem;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: underline dashed var(--link-underline) 1px;
+  text-underline-offset: 4px;
+  background: none;
+  box-decoration-break: clone;
+  transition: all 0.2s ease;
+}
+
+.custom-md a:not(.no-styling):hover,
+.custom-md a:not(.no-styling):active {
+  background: var(--btn-plain-bg-hover);
+  border-bottom: 1px dashed var(--link-hover);
+  text-decoration: none;
+}
+
+.custom-md code {
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.375rem;
+  background-color: var(--inline-code-bg);
+  color: var(--inline-code-color);
+  overflow: hidden;
+  font-family: var(--font-mono);
+}
+
+.custom-md code::before,
+.custom-md code::after {
+  content: none;
+}
+
+.custom-md .copy-btn {
+  all: initial;
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  width: 2rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  opacity: 0;
+  background-color: color-mix(in oklab, var(--color-neutral) 85%, black);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 50%);
+  color: white;
+  transition: all 0.2s ease-in-out;
+}
+
+.custom-md .copy-btn:active {
+  transform: scale(0.9);
+}
+
+.custom-md .frame:hover .copy-btn {
+  opacity: 1;
+}
+
+.custom-md .copy-btn-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  fill: white;
+}
+
+.custom-md .copy-btn .copy-icon {
+  opacity: 1;
+  fill: white;
+}
+
+.custom-md .copy-btn.success .copy-icon {
+  opacity: 0;
+}
+
+.custom-md .copy-btn .success-icon {
+  opacity: 0;
+  fill: white;
+}
+
+.custom-md .copy-btn.success .success-icon {
+  opacity: 1;
+}
+
+.custom-md .expressive-code {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.custom-md .expressive-code ::selection {
+  background-color: var(--codeblock-selection);
+}
+
+.custom-md ul li::marker,
+.custom-md ol li::marker {
+  color: var(--color-primary);
+}
+
+.custom-md blockquote {
+  position: relative;
+  border-color: transparent;
+  font-style: normal;
+  font-weight: inherit;
+  border-left-width: 0;
+}
+
+.custom-md blockquote::before {
+  content: "";
+  position: absolute;
+  left: -0.25rem;
+  display: block;
+  height: 100%;
+  width: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--btn-regular-bg);
+  transition: background-color 0.2s ease;
+}
+
+.custom-md blockquote p::before,
+.custom-md blockquote p::after {
+  content: none;
+}
+
+.custom-md .katex-display-container {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.custom-md img {
+  border-radius: 0.75rem;
+}
+
+.custom-md hr {
+  border-color: var(--line-divider);
+  border-style: dashed;
+}
+
+.custom-md iframe {
+  border-radius: 0.75rem;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+}
+
+.custom-md spoiler {
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.375rem;
+  background-color: var(--codeblock-bg);
+  overflow: hidden;
+  transition: all 0.15s ease;
+}
+
+.custom-md spoiler:not(:hover) {
+  color: var(--codeblock-bg);
+}
+
+.custom-md spoiler:not(:hover) * {
+  color: var(--codeblock-bg);
+}
+
+.custom-md spoiler:hover {
+  background-color: transparent;
+}

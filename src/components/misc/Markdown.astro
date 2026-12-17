@@ -1,0 +1,15 @@
+---
+interface Props {
+  class?: string;
+}
+const className = Astro.props.class;
+---
+
+<div
+  class:list={[
+    "custom-md prose prose-base max-w-none! dark:prose-invert",
+    className,
+  ]}
+>
+  <slot />
+</div>

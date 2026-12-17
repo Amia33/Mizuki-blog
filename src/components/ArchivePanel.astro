@@ -1,0 +1,89 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { PostView } from "@utils/content-utils";
+
+interface Props {
+  sortedPosts: PostView[];
+}
+
+const { sortedPosts } = Astro.props;
+
+interface PostGroup {
+  year: number;
+  posts: PostView[];
+}
+
+const grouped = sortedPosts.reduce<Record<number, PostView[]>>((acc, post) => {
+  const year = post.data.published.getFullYear();
+  (acc[year] ??= []).push(post);
+  return acc;
+}, {});
+
+const groups: PostGroup[] = Object.keys(grouped)
+  .map((year) => ({
+    year: Number.parseInt(year, 10),
+    posts: grouped[Number(year)],
+  }))
+  .sort((a, b) => b.year - a.year);
+
+function formatDate(date: Date) {
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const day = date.getDate().toString().padStart(2, "0");
+  return `${month}-${day}`;
+}
+
+function formatTag(tagList: string[]) {
+  return tagList.map((t) => `#${t}`).join(" ");
+}
+---
+
+<div class="card-base px-8 py-6">
+  {groups.map((group) => (
+    <div data-archive-year={group.year}>
+      <div class="flex h-[3.75rem] w-full flex-row items-center">
+        <div class="text-75 w-[15%] text-right text-2xl font-bold transition md:w-[10%]">
+          {group.year}
+        </div>
+        <div class="w-[15%] md:w-[10%]">
+          <div class="z-50 mx-auto h-3 w-3 rounded-full bg-none outline-3 -outline-offset-2 outline-primary" />
+        </div>
+        <div class="text-50 w-[70%] text-left transition md:w-[80%]">
+          {group.posts.length}{" "}
+          {i18n(
+            group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount,
+          )}
+        </div>
+      </div>
+
+      {group.posts.map((post) => (
+        <a
+          href={post.url}
+          aria-label={post.data.title}
+          data-archive-post
+          data-tags={JSON.stringify(post.data.tags)}
+          data-category={post.data.category ?? ""}
+          class="btn-plain group block! h-10 w-full rounded-lg hover:text-inherit!"
+        >
+          <div class="flex h-full flex-row items-start justify-start">
+            <div class="text-50 w-[15%] text-right text-sm transition md:w-[10%]">
+              {formatDate(post.data.published)}
+            </div>
+            <div class="dash-line relative flex h-full w-[15%] items-center md:w-[10%]">
+              <div class="z-50 mx-auto h-1 w-1 rounded-full bg-primary outline outline-4 outline-base-100 transition-all group-hover:h-5" />
+            </div>
+            <div class="text-75 w-[70%] whitespace-nowrap overflow-hidden text-ellipsis text-left font-bold pr-8 transition-all group-hover:translate-x-1 group-hover:text-primary md:w-[65%]">
+              {post.data.title}
+            </div>
+            <div class="text-30 hidden whitespace-nowrap overflow-hidden text-ellipsis text-left text-sm transition md:block md:w-[15%]">
+              {formatTag(post.data.tags)}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  ))}
+  <div id="archive-empty" class="hidden py-8 text-center text-base-content/60">
+    No posts found.
+  </div>
+</div>

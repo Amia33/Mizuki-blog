@@ -1,0 +1,53 @@
+---
+slug: markdown-extended
+title: Markdown Extended Features
+published: 2024-05-01
+updated: 2024-11-29
+description: "Read more about Markdown features in Mizuki"
+image: ""
+tags: [Demo, Example, Markdown, Mizuki]
+category: Examples
+draft: false
+---
+
+import Alert from "../../components/mdx/Alert.astro";
+
+## MDX Components
+
+Because posts are MDX files, you can import and use Astro components directly. The old container admonition syntax is replaced by the daisyUI Alert component:
+
+<Alert type="note" title="Note">
+  Highlights information that users should take into account, even when
+  skimming.
+</Alert>
+
+<Alert type="tip" title="Tip">
+  Optional information to help a user be more successful.
+</Alert>
+
+<Alert type="warning" title="Warning">
+  Critical content demanding immediate user attention due to potential risks.
+</Alert>
+
+```mdx
+import Alert from "../../components/mdx/Alert.astro";
+
+<Alert type="warning" title="Warning">
+  Critical content demanding immediate user attention due to potential risks.
+</Alert>
+```
+
+## Spoiler
+
+You can add spoilers to your text. The text also supports **Markdown** syntax.
+
+The content :spoiler[is hidden **ayyy**]!
+
+```markdown
+The content :spoiler[is hidden **ayyy**]!
+```
+
+<Alert type="info" title="Removed from Fuwari">
+  GitHub repository cards and container admonition directives are intentionally
+  not ported. Use MDX components and daisyUI Alert instead.
+</Alert>

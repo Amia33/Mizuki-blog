@@ -1,0 +1,23 @@
+---
+import type { Page } from "astro";
+import type { PostView } from "@utils/content-utils";
+import PostCard from "./PostCard.astro";
+
+interface Props {
+  page: Page<PostView>;
+}
+
+const { page } = Astro.props;
+let delay = 0;
+const interval = 50;
+---
+
+<div class="mb-4 flex flex-col gap-4 rounded-[var(--radius-large)] py-1 transition md:gap-4 md:bg-transparent md:py-0">
+  {page.data.map((post) => (
+    <PostCard
+      post={post}
+      class="onload-animation"
+      style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
+    />
+  ))}
+</div>

@@ -1,0 +1,115 @@
+---
+import path from "node:path";
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getDir } from "@utils/url-utils";
+import type { PostView } from "@utils/content-utils";
+import ImageWrapper from "./misc/ImageWrapper.astro";
+import PostMetadata from "./PostMeta.astro";
+
+interface Props {
+  class?: string;
+  post: PostView;
+  style?: string;
+}
+
+const { post, style } = Astro.props;
+const className = Astro.props.class;
+const { data, words, minutes, excerpt, url } = post;
+const hasCover = Boolean(data.image);
+---
+
+<div
+  class:list={[
+    "card-base relative flex w-full flex-col-reverse overflow-hidden rounded-[var(--radius-large)] md:flex-col",
+    className,
+  ]}
+  style={style}
+>
+  <div
+    class:list={[
+      "relative pb-6 pl-6 pr-6 pt-6 md:pb-6 md:pl-9 md:pt-7",
+      {
+        "w-full md:w-[calc(100%_-_52px_-_12px)]": !hasCover,
+        "w-full md:w-[calc(100%_-_28%_-_12px)]": hasCover,
+      },
+    ]}
+  >
+    <a
+      href={url}
+      class="text-90 hover:text-primary group relative mb-3 block w-full font-bold text-3xl transition before:absolute before:-left-3 before:top-[35px] before:hidden before:h-5 before:w-1 before:rounded-md before:bg-primary before:content-[''] md:before:block md:text-[2rem]"
+    >
+      {data.title}
+      <Icon
+        name="material-symbols:chevron-right-rounded"
+        class="absolute inline translate-y-0.5 text-[2rem] text-primary transition md:hidden"
+      />
+      <Icon
+        name="material-symbols:chevron-right-rounded"
+        class="absolute hidden translate-y-0.5 text-[2rem] text-primary opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 md:inline"
+      />
+    </a>
+
+    <PostMetadata
+      published={data.published}
+      updated={data.updated}
+      tags={data.tags}
+      category={data.category}
+      hideTagsForMobile={true}
+      hideUpdateDate={true}
+      class="mb-4"
+    />
+
+    <div class="text-75 mb-3.5 pr-4 transition line-clamp-2 md:line-clamp-1">
+      {excerpt}
+    </div>
+
+    <div class="text-30 flex gap-4 text-sm transition">
+      <div>
+        {words} {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+      </div>
+      <div>|</div>
+      <div>
+        {minutes}{" "}
+        {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+      </div>
+    </div>
+  </div>
+
+  {hasCover && (
+    <a
+      href={url}
+      aria-label={data.title}
+      class="group -mb-2 mx-4 mt-4 max-h-[20vh] overflow-hidden rounded-xl active:scale-95 md:absolute md:bottom-3 md:right-3 md:top-3 md:mx-0 md:mb-0 md:mt-0 md:max-h-none md:w-[28%]"
+    >
+      <div class="pointer-events-none absolute z-10 h-full w-full transition group-hover:bg-black/30 group-active:bg-black/50" />
+      <div class="pointer-events-none absolute z-20 flex h-full w-full items-center justify-center">
+        <Icon
+          name="material-symbols:chevron-right-rounded"
+          class="scale-50 text-5xl text-white opacity-0 transition group-hover:scale-100 group-hover:opacity-100"
+        />
+      </div>
+      <ImageWrapper
+        src={data.image}
+        basePath={path.join("content/posts/", getDir(post.id))}
+        alt="Cover Image of the Post"
+        class="h-full w-full"
+      />
+    </a>
+  )}
+
+  {!hasCover && (
+    <a
+      href={url}
+      aria-label={data.title}
+      class="btn-regular absolute right-3 top-3 bottom-3 hidden w-[3.25rem] rounded-xl bg-base-200 active:scale-95 md:flex"
+    >
+      <Icon
+        name="material-symbols:chevron-right-rounded"
+        class="mx-auto text-4xl text-primary transition"
+      />
+    </a>
+  )}
+</div>
+<div class="mx-6 border-t border-dashed border-base-content/10 transition last:border-t-0 md:hidden"></div>

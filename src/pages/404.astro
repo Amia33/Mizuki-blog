@@ -1,4 +1,13 @@
 ---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
 ---
 
-404 Not found
+<MainGridLayout title="404 Not Found" description="Page not found">
+  <div class="card-base flex flex-col items-center justify-center px-6 py-16 text-center">
+    <div class="text-primary text-6xl font-bold">404</div>
+    <p class="mt-4 text-base-content/70">Page not found.</p>
+    <a href="/" class="btn btn-primary mt-6">
+      Go Home
+    </a>
+  </div>
+</MainGridLayout>

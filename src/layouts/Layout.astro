@@ -1,0 +1,206 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+import "katex/dist/katex.css";
+import "photoswipe/style.css";
+import "../styles/global.css";
+import "../styles/markdown.css";
+import "../styles/expressive-code.css";
+import "../styles/photoswipe.css";
+import "../styles/transition.css";
+import { Font } from "astro:assets";
+import { ClientRouter } from "astro:transitions";
+import { appearanceConfig, profileConfig, siteConfig } from "@siteconfig";
+import { defaultFavicons } from "@constants/icon";
+import {
+  AUTO_MODE,
+  BANNER_HEIGHT,
+  BANNER_HEIGHT_EXTEND,
+  BANNER_HEIGHT_HOME,
+  DARK_MODE,
+  DEFAULT_THEME,
+  LIGHT_MODE,
+  PAGE_WIDTH,
+} from "@constants/constants";
+import type { Favicon } from "@/types/siteconfig";
+import { pathsEqual, url } from "@utils/url-utils";
+
+interface Props {
+  title?: string;
+  banner?: string;
+  description?: string;
+  lang?: string;
+  setOGTypeArticle?: boolean;
+}
+
+let { title, banner, description, lang, setOGTypeArticle } = Astro.props;
+
+const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
+const enableBanner = appearanceConfig.banner.enable;
+
+if (!banner || typeof banner !== "string" || banner.trim() === "") {
+  banner = appearanceConfig.banner.src;
+}
+banner = appearanceConfig.banner.src;
+
+const pageTitle = title
+  ? `${title} - ${siteConfig.title}`
+  : `${siteConfig.title} - ${siteConfig.subtitle}`;
+
+const favicons: Favicon[] =
+  siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
+
+const siteLang = lang || siteConfig.lang;
+
+const bannerOffsetByPosition = {
+  top: `${BANNER_HEIGHT_EXTEND}vh`,
+  center: `${BANNER_HEIGHT_EXTEND / 2}vh`,
+  bottom: "0",
+};
+const bannerOffset =
+  bannerOffsetByPosition[appearanceConfig.banner.position || "center"];
+---
+
+<!doctype html>
+<html
+  lang={siteLang}
+  data-theme={appearanceConfig.themes.light}
+  class="bg-[var(--page-bg)] text-[14px] transition md:text-[16px]"
+>
+  <head>
+    <title>{pageTitle}</title>
+
+    <meta charset="UTF-8" />
+    <meta name="description" content={description || pageTitle} />
+    <meta name="author" content={profileConfig.name} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+
+    <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:url" content={Astro.url} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description || pageTitle} />
+    {setOGTypeArticle ? (
+      <meta property="og:type" content="article" />
+    ) : (
+      <meta property="og:type" content="website" />
+    )}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content={Astro.url} />
+    <meta property="twitter:title" content={pageTitle} />
+    <meta property="twitter:description" content={description || pageTitle} />
+
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+
+    {favicons.map((favicon) => (
+      <link
+        rel="icon"
+        href={favicon.src.startsWith("/") ? url(favicon.src) : favicon.src}
+        sizes={favicon.sizes}
+        media={favicon.theme && `(prefers-color-scheme: ${favicon.theme})`}
+      />
+    ))}
+
+    <Font cssVariable="--font-wenkai" preload />
+
+    <script
+      is:inline
+      define:vars={{
+        DEFAULT_THEME,
+        LIGHT_MODE,
+        DARK_MODE,
+        AUTO_MODE,
+        BANNER_HEIGHT_EXTEND,
+        lightTheme: appearanceConfig.themes.light,
+        darkTheme: appearanceConfig.themes.dark,
+      }}
+    >
+      const storedTheme = localStorage.getItem("theme") || DEFAULT_THEME;
+      const prefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)",
+      ).matches;
+      const isDark =
+        storedTheme === DARK_MODE || (storedTheme === AUTO_MODE && prefersDark);
+      document.documentElement.dataset.theme = isDark ? darkTheme : lightTheme;
+      document.documentElement.classList.toggle("dark", isDark);
+      document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+
+      let offset = Math.floor(
+        window.innerHeight * (BANNER_HEIGHT_EXTEND / 100),
+      );
+      offset = offset - (offset % 4);
+      document.documentElement.style.setProperty(
+        "--banner-height-extend",
+        `${offset}px`,
+      );
+    </script>
+
+    <ClientRouter />
+
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={profileConfig.name}
+      href={new URL("rss.xml", Astro.site ?? siteConfig.siteUrl)}
+    />
+
+    <slot name="head" />
+  </head>
+  <body
+    class:list={[
+      "min-h-screen transition",
+      { "lg:is-home": isHomePage, "enable-banner": enableBanner },
+    ]}
+  >
+    <slot />
+
+    <div id="page-height-extend" class="hidden h-[300vh]"></div>
+
+    <script>
+      import { initSite } from "../scripts/site";
+      document.addEventListener("astro:page-load", initSite);
+    </script>
+  </body>
+</html>
+
+<style
+  is:global
+  define:vars={{
+    "page-width": `${PAGE_WIDTH}rem`,
+    "banner-offset": bannerOffset,
+    "banner-height-home": `${BANNER_HEIGHT_HOME}vh`,
+    "banner-height": `${BANNER_HEIGHT}vh`,
+  }}
+>
+  .enable-banner.is-home #banner-wrapper {
+    height: var(--banner-height-home);
+    transform: translateY(var(--banner-height-extend));
+  }
+  .enable-banner #banner-wrapper {
+    height: var(--banner-height-home);
+  }
+  .enable-banner.is-home #banner {
+    height: var(--banner-height-home);
+    transform: translateY(0);
+  }
+  .enable-banner #banner {
+    height: var(--banner-height-home);
+    transform: translateY(var(--banner-offset));
+  }
+  .enable-banner.is-home #main-grid {
+    transform: translateY(var(--banner-height-extend));
+  }
+  .enable-banner #top-row {
+    height: calc(var(--banner-height-home) - 4.5rem);
+    transition: all 0.3s;
+  }
+  .enable-banner.is-home #sidebar-sticky {
+    top: calc(1rem - var(--banner-height-extend));
+  }
+  .navbar-hidden {
+    opacity: 0;
+    transform: translateY(-4rem);
+  }
+</style>
