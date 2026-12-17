@@ -6,9 +6,6 @@ export default defineConfig({
     name: "mizuki-blog",
     compatibilityDate: "2026-12-16",
     entrypoint,
-    assets: {
-      notFoundHandling: "404-page",
-    },
     compatibilityFlags: ["global_fetch_strictly_public"],
     domains: [
       "446256.xyz",
