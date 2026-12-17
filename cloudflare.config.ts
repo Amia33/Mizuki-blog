@@ -4,7 +4,7 @@ import * as entrypoint from "@astrojs/cloudflare/entrypoints/server" with { type
 export default defineConfig({
   worker: {
     name: "mizuki-blog",
-    compatibilityDate: "2026-12-10",
+    compatibilityDate: "2026-12-16",
     entrypoint,
     assets: {
       notFoundHandling: "404-page",
