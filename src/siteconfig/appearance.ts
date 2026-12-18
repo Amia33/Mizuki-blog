@@ -7,13 +7,13 @@ export const appearanceConfig = {
   },
   defaultMode: "auto",
   banner: {
-    enable: false,
+    enable: true,
     src: "assets/images/demo-banner.png",
     position: "center",
     credit: {
-      enable: false,
-      text: "",
-      url: "",
+      enable: true,
+      text: "空色天絵 / NEO TOKYO NOIR 01",
+      url: "https://www.pixiv.net/artworks/111024784",
     },
   },
 } satisfies AppearanceConfig;
