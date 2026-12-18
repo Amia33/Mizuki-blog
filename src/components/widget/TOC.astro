@@ -27,6 +27,7 @@ const removeTailingHash = (text: string) => {
 };
 
 const visibleHeadings = headings
+  .filter((heading) => heading.slug !== "footnote-label")
   .filter((heading) => heading.depth < minDepth + siteConfig.toc.depth)
   .map((heading) => ({
     ...heading,
