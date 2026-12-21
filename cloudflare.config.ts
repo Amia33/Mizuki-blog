@@ -17,6 +17,7 @@ export default defineConfig({
       SESSION: bindings.kv({ id: "99f702eac64c427eb2a2a242eb16c3ba" }),
       IMAGES: bindings.images(),
     },
+    placement: { mode: "smart" },
     observability: {
       enabled: true,
       issues: { enabled: true },
