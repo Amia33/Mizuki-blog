@@ -19,6 +19,9 @@ export default defineConfig({
     },
     observability: {
       enabled: true,
+      issues: { enabled: true },
+      logs: { enabled: true, destinations: ["grafana-logs"] },
+      traces: { enabled: true, destinations: ["grafana-traces"] },
     },
   },
 });
