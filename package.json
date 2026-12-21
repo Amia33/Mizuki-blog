@@ -1,0 +1,58 @@
+{
+  "name": "Mizuki-blog",
+  "type": "module",
+  "version": "26.12.21",
+  "packageManager": "pnpm@12.30.1",
+  "lint-staged": {
+    "*.css": [
+      "stylelint",
+      "prettier --write"
+    ],
+    "*.{js,mjs,cjs,ts,mts,cts}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "!(*.{css,js,mjs,cjs,ts,mts,cts})": [
+      "prettier --write --ignore-unknown"
+    ]
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro build && astro preview",
+    "astro": "astro",
+    "generate-types": "cf workers types",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@expressive-code/plugin-collapsible-sections": "^0.44.4",
+    "@expressive-code/plugin-line-numbers": "^0.44.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "astro-expressive-code": "^0.44.4",
+    "cf": "^1.2.0",
+    "daisyui": "^5.8.3",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
+    "typescript-eslint": "^8.76.0"
+  }
+}
