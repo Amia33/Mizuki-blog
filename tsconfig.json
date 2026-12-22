@@ -1,12 +1,17 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*", "./.cloudflare/types/index.d.ts"],
-  "exclude": ["dist"],
+  "exclude": ["dist", "upstream"],
   "compilerOptions": {
     "strictNullChecks": true,
     "paths": {
+      "@/*": ["./src/*"],
       "@components/*": ["./src/components/*"],
-      "@layouts/*": ["./src/layouts/*"]
+      "@layouts/*": ["./src/layouts/*"],
+      "@utils/*": ["./src/utils/*"],
+      "@i18n/*": ["./src/i18n/*"],
+      "@plugins/*": ["./src/plugins/*"],
+      "@types/*": ["./src/types/*"]
     }
   }
 }

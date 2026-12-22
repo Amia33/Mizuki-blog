@@ -1,0 +1,27 @@
+---
+import { Icon } from "astro-icon/components";
+import type { WidgetLayoutProps } from "@/types/component";
+
+type Props = WidgetLayoutProps;
+
+const { name, id, isCollapsed = false, class: className, style } = Astro.props;
+---
+
+<details
+  id={id}
+  open={!isCollapsed}
+  class:list={["card-base group py-2", className]}
+  style={style}
+  data-pagefind-ignore
+>
+  <summary class="link-hover flex cursor-pointer list-none items-center justify-between px-4 py-2 font-bold [&::-webkit-details-marker]:hidden">
+    <span>{name}</span>
+    <Icon
+      name="lucide:chevron-down"
+      class="size-4 text-base-content/50 transition group-open:rotate-180"
+    />
+  </summary>
+  <div class="px-3 pb-2">
+    <slot />
+  </div>
+</details>

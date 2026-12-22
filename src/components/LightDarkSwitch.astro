@@ -1,0 +1,96 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+---
+
+<button
+  id="scheme-switch"
+  type="button"
+  class="btn btn-ghost btn-circle"
+  aria-label={i18n(I18nKey.systemMode)}
+  data-label-light={i18n(I18nKey.lightMode)}
+  data-label-dark={i18n(I18nKey.darkMode)}
+  data-label-auto={i18n(I18nKey.systemMode)}
+>
+  <span data-mode-icon="light" class="hidden">
+    <Icon name="lucide:sun" class="size-5" />
+  </span>
+  <span data-mode-icon="dark" class="hidden">
+    <Icon name="lucide:moon" class="size-5" />
+  </span>
+  <span data-mode-icon="auto">
+    <Icon name="lucide:monitor" class="size-5" />
+  </span>
+</button>
+
+<script>
+  import type { ResolvedTheme, ThemeMode, ThemeWindow } from "@/types/theme";
+
+  const MODES: ThemeMode[] = ["light", "dark", "auto"];
+
+  function getStoredMode(): ThemeMode {
+    const stored = localStorage.getItem("theme");
+    return stored === "light" || stored === "dark" || stored === "auto"
+      ? stored
+      : "auto";
+  }
+
+  function resolveTheme(mode: ThemeMode): ResolvedTheme {
+    if (mode === "auto") {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
+    return mode;
+  }
+
+  function applyTheme(mode: ThemeMode) {
+    const resolved = resolveTheme(mode);
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+  }
+
+  function updateButton(button: HTMLElement, mode: ThemeMode) {
+    const labels: Record<ThemeMode, string | undefined> = {
+      light: button.dataset.labelLight,
+      dark: button.dataset.labelDark,
+      auto: button.dataset.labelAuto,
+    };
+    button.setAttribute("aria-label", labels[mode] ?? "Toggle theme");
+    button.querySelectorAll<HTMLElement>("[data-mode-icon]").forEach((icon) => {
+      icon.classList.toggle("hidden", icon.dataset.modeIcon !== mode);
+    });
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    const button = document.getElementById("scheme-switch");
+    if (!button) return;
+
+    let mode = getStoredMode();
+    updateButton(button, mode);
+
+    button.addEventListener("click", () => {
+      const nextIndex = (MODES.indexOf(mode) + 1) % MODES.length;
+      mode = MODES[nextIndex] ?? "auto";
+      localStorage.setItem("theme", mode);
+      applyTheme(mode);
+      updateButton(button, mode);
+    });
+
+    const win = window as ThemeWindow;
+    if (!win.__themeMediaListenerAdded) {
+      win.__themeMediaListenerAdded = true;
+      window
+        .matchMedia("(prefers-color-scheme: dark)")
+        .addEventListener("change", () => {
+          const stored = getStoredMode();
+          if (stored === "auto") {
+            applyTheme("auto");
+            const currentButton = document.getElementById("scheme-switch");
+            if (currentButton) updateButton(currentButton, "auto");
+          }
+        });
+    }
+  });
+</script>

@@ -1,0 +1,130 @@
+---
+import { siteConfig } from "@/config";
+import type { TOCProps } from "@/types/component";
+
+type Props = TOCProps;
+
+const { headings = [], class: className } = Astro.props;
+const maxLevel = siteConfig.toc.depth;
+
+let minDepth = 10;
+for (const heading of headings) {
+  minDepth = Math.min(minDepth, heading.depth);
+}
+
+const visibleHeadings =
+  headings.length > 0 && minDepth < 10
+    ? headings.filter((heading) => heading.depth < minDepth + maxLevel)
+    : [];
+---
+
+{visibleHeadings.length > 0 && (
+  <nav
+    id="toc"
+    aria-label="Table of contents"
+    data-pagefind-ignore
+    class:list={[
+      "card-base sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto bg-base-100/90 p-3 backdrop-blur",
+      className,
+    ]}
+  >
+    <div class="mb-2 px-2 text-xs font-bold uppercase tracking-wide text-base-content/50">
+      Contents
+    </div>
+    <div class="flex flex-col gap-1">
+      {visibleHeadings.map((heading) => (
+        <a
+          href={`#${heading.slug}`}
+          data-toc-link
+          class:list={[
+            "row-link block rounded-lg px-2 py-1.5 text-sm text-base-content/65 aria-current:bg-base-200 aria-current:font-medium aria-current:text-primary",
+            {
+              "ml-4": heading.depth === minDepth + 1,
+              "ml-8": heading.depth >= minDepth + 2,
+            },
+          ]}
+        >
+          {heading.text}
+        </a>
+      ))}
+    </div>
+  </nav>
+)}
+
+<script>
+  let scrollHandler: (() => void) | null = null;
+  let activeLink: HTMLAnchorElement | null = null;
+  let ticking = false;
+
+  function initToc() {
+    const toc = document.getElementById("toc");
+    if (!toc) return;
+
+    const links = Array.from(
+      toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'),
+    );
+    const entries = links
+      .map((link) => {
+        const id = decodeURIComponent(link.hash.slice(1));
+        const heading = document.getElementById(id);
+        return heading ? { link, heading } : null;
+      })
+      .filter(
+        (entry): entry is { link: HTMLAnchorElement; heading: HTMLElement } =>
+          Boolean(entry),
+      );
+
+    activeLink = null;
+    if (entries.length === 0) return;
+
+    const update = () => {
+      const offset = 140;
+      let current = entries[0];
+      if (!current) return;
+
+      for (const entry of entries) {
+        if (entry.heading.getBoundingClientRect().top <= offset) {
+          current = entry;
+        } else {
+          break;
+        }
+      }
+
+      for (const entry of entries) {
+        if (entry === current) {
+          entry.link.setAttribute("aria-current", "true");
+        } else {
+          entry.link.removeAttribute("aria-current");
+        }
+      }
+
+      if (activeLink !== current.link) {
+        activeLink = current.link;
+        const tocRect = toc.getBoundingClientRect();
+        const linkRect = current.link.getBoundingClientRect();
+        if (linkRect.top < tocRect.top || linkRect.bottom > tocRect.bottom) {
+          toc.scrollTo({
+            top: Math.max(0, current.link.offsetTop - toc.clientHeight / 2),
+            behavior: "smooth",
+          });
+        }
+      }
+    };
+
+    if (scrollHandler) {
+      window.removeEventListener("scroll", scrollHandler);
+    }
+    scrollHandler = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        update();
+      });
+    };
+    window.addEventListener("scroll", scrollHandler, { passive: true });
+    update();
+  }
+
+  document.addEventListener("astro:page-load", initToc);
+</script>

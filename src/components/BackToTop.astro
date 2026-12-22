@@ -1,0 +1,41 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+---
+
+<button
+  id="back-to-top"
+  type="button"
+  aria-label={i18n(I18nKey.backToTop)}
+  data-pagefind-ignore
+  class="btn btn-primary btn-circle fixed bottom-6 right-6 z-40 hidden shadow-lg"
+>
+  <Icon name="lucide:arrow-up" class="size-5" />
+</button>
+
+<script>
+  let scrollHandler: (() => void) | null = null;
+
+  function initBackToTop() {
+    const button = document.getElementById("back-to-top");
+    if (!button) return;
+
+    const update = () => {
+      button.classList.toggle("hidden", window.scrollY < 400);
+    };
+
+    if (scrollHandler) {
+      window.removeEventListener("scroll", scrollHandler);
+    }
+    scrollHandler = update;
+    window.addEventListener("scroll", scrollHandler, { passive: true });
+
+    update();
+    button.onclick = () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  }
+
+  document.addEventListener("astro:page-load", initBackToTop);
+</script>

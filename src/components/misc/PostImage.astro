@@ -1,0 +1,48 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import path from "node:path";
+import type { PostImageProps } from "@/types/post";
+
+type Props = PostImageProps;
+
+const {
+  src,
+  postSlug,
+  alt,
+  class: className,
+  position = "center",
+  width,
+  height,
+  loading = "lazy",
+} = Astro.props;
+
+const images = import.meta.glob<ImageMetadata>(
+  "/src/content/posts/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
+  { eager: true, import: "default" },
+);
+
+const cleanSrc = src.replace(/^\.\//, "");
+const key = path.posix.normalize(
+  path.posix.join("/src/content/posts", postSlug, cleanSrc),
+);
+const image = src ? images[key] : undefined;
+
+if (src && !image) {
+  console.error(
+    `[PostImage] Image not found: ${key} (post: ${postSlug}, src: ${src})`,
+  );
+}
+---
+
+{image && (
+  <Image
+    src={image}
+    alt={alt}
+    class:list={["object-cover", className]}
+    style={`object-position: ${position}`}
+    width={width}
+    height={height}
+    loading={loading}
+  />
+)}

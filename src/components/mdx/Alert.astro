@@ -1,0 +1,30 @@
+---
+import { Icon } from "astro-icon/components";
+import type { AlertProps, AlertType } from "@/types/alert";
+
+type Props = AlertProps;
+
+const { type = "info", title, class: className } = Astro.props;
+
+const variants: Record<AlertType, { icon: string; label: string }> = {
+  info: { icon: "lucide:info", label: "Info" },
+  success: { icon: "lucide:circle-check", label: "Success" },
+  warning: { icon: "lucide:alert-triangle", label: "Warning" },
+  error: { icon: "lucide:circle-x", label: "Error" },
+};
+
+const variant = variants[type] ?? variants.info;
+---
+
+<div
+  class:list={["alert my-4 items-start gap-3", `alert-${type}`, className]}
+  role="note"
+>
+  <Icon name={variant.icon} class="size-5 shrink-0" />
+  <div class="min-w-0">
+    <div class="font-bold">{title ?? variant.label}</div>
+    <div class="text-sm [&>p]:my-1">
+      <slot />
+    </div>
+  </div>
+</div>

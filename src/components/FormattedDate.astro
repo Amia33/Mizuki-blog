@@ -1,15 +1,10 @@
 ---
-interface Props {
-  date: Date;
-}
+import { siteConfig } from "@/config";
+import type { FormattedDateProps } from "@/types/component";
+import { formatDate } from "@utils/date-utils";
 
+type Props = FormattedDateProps;
 const { date } = Astro.props;
 ---
 
-<time datetime={date.toISOString()}>
-  {date.toLocaleDateString("en-us", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  })}
-</time>
+<time datetime={date.toISOString()}>{formatDate(date, siteConfig.lang)}</time>

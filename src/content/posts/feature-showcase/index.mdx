@@ -1,0 +1,110 @@
+---
+title: "Feature Showcase"
+slug: "feature-showcase"
+published: 2026-12-01
+updated: 2026-12-15
+description: "A tour of the theme: typography, MDX alerts, KaTeX math, Expressive Code, images, and CJK font rendering."
+image: "./cover.jpg"
+tags:
+  - astro
+  - guide
+  - demo
+category: "Guides"
+draft: false
+---
+
+import Alert from "@components/mdx/Alert.astro";
+
+Welcome to the **Feature Showcase** post. This page exercises the theme's layout, typography, components, and plugins so the template can be verified end to end.
+
+CJK compatibility sample: 這是一段繁體中文測試文字，用來確認字型子集、行高與中英文混排是否正常。English text mixed with 中文 should wrap cleanly. 日本語の表示確認です。ひらがな、カタカナ、漢字が混在しています。
+
+## Typography and headings
+
+This section tests heading hierarchy, paragraphs, links, inline `code`, and emphasis. Astro Sätteri generates heading IDs and the table of contents tracks the active heading on scroll.
+
+### Lists and tables
+
+- Ordered and unordered lists should look tidy.
+- Task lists are supported:
+
+- [x] Install dependencies
+- [x] Configure Sätteri
+- [ ] Write the next post
+
+| Feature    | Status | Notes                                    |
+| :--------- | :----: | :--------------------------------------- |
+| Pagination |   ✅   | Configured with `siteConfig.pageSize`    |
+| Math       |   ✅   | Inline and display KaTeX                 |
+| CJK fonts  |   ✅   | Traditional Chinese and Japanese samples |
+
+### Blockquotes and footnotes
+
+> Good typography is invisible until it is missing.
+>
+> CJK quote sample: 「閱讀是一種安靜的旅行。」
+
+This paragraph has a footnote reference.[^1]
+
+[^1]: Footnotes are built into Sätteri's GFM support.
+
+## MDX alerts
+
+MDX lets us use daisyUI components directly. `Alert` wraps daisyUI's `alert` classes:
+
+<Alert type="info" title="Info">
+  This is an info alert rendered with a daisyUI component inside MDX.
+</Alert>
+
+<Alert type="success" title="Success">
+  Try toggling the light/dark/system switch in the navbar.
+</Alert>
+
+<Alert type="warning" title="Warning">
+  Prerendered pages stay static; the About page keeps `prerender = false`.
+</Alert>
+
+<Alert type="warning" title="Warning">
+  Relative post cover paths are resolved from the post folder.
+</Alert>
+
+<Alert type="error" title="Error">
+  This is an error-style alert for dangerous or destructive changes.
+</Alert>
+
+## Images
+
+![A demo body image placed next to the post index](./body.jpg)
+
+The image above uses a relative MDX path and is optimized by Astro. PhotoSwipe opens post images and the cover in a lightbox.
+
+## Math
+
+Inline math such as $e^{i\pi} + 1 = 0$ renders with KaTeX. Display math works too:
+
+$$
+\int_0^1 x^2 \, dx = \frac{1}{3}
+$$
+
+## Code blocks
+
+Expressive Code provides line numbers, default copy button, wrapping, and shellsession handling.
+
+```ts showLineNumbers
+export async function fetchPosts() {
+  const posts = await getSortedPosts();
+  return posts.map((post) => ({
+    slug: post.data.slug,
+    title: post.data.title,
+    veryLongPropertyNameThatShouldWrapWhenTheCodeBlockWidthIsExceeded:
+      "wrap test",
+  }));
+}
+```
+
+```shellsession
+pnpm install
+pnpm dev
+```
+
+After toggling the theme, code blocks should follow the selected theme automatically.

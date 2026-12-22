@@ -1,0 +1,41 @@
+@layer components {
+  .card-base {
+    @apply rounded-box border-base-300 bg-base-100 border shadow-sm;
+  }
+
+  .link-hover {
+    @apply hover:text-primary transition;
+  }
+
+  .row-link {
+    @apply hover:bg-base-200 hover:text-primary transition;
+  }
+
+  .meta-item {
+    @apply inline-flex items-center gap-1.5;
+  }
+
+  .nav-link {
+    @apply font-medium;
+  }
+
+  .nav-link-active {
+    @apply bg-base-200 text-primary;
+  }
+
+  .media-overlay {
+    @apply pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/25;
+  }
+
+  .media-zoom {
+    @apply h-full w-full transition duration-300 group-hover:scale-105;
+  }
+
+  .banner-credit {
+    @apply absolute right-4 bottom-4 inline-flex items-center gap-1 rounded-full bg-black/55 px-3 py-1 text-xs text-white/90 backdrop-blur-sm;
+  }
+
+  .banner-credit-link {
+    @apply transition hover:bg-black/70;
+  }
+}

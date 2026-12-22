@@ -1,0 +1,214 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+---
+
+<div class="relative flex items-center" data-pagefind-ignore>
+  <div
+    id="search-bar"
+    class="search-bar hidden h-10 focus-within:bg-base-300 lg:flex"
+  >
+    <Icon name="lucide:search" class="size-4 text-base-content/40" />
+    <input
+      id="search-input-desktop"
+      type="search"
+      placeholder={i18n(I18nKey.search)}
+      autocomplete="off"
+      aria-label={i18n(I18nKey.search)}
+      class="search-input w-32 transition focus:w-48 xl:focus:w-64"
+    />
+  </div>
+
+  <button
+    id="search-switch"
+    type="button"
+    class="btn btn-ghost btn-circle lg:hidden"
+    aria-label={i18n(I18nKey.search)}
+    aria-controls="search-panel"
+    aria-expanded="false"
+  >
+    <Icon name="lucide:search" class="size-5" />
+  </button>
+
+  <div
+    id="search-panel"
+    class="search-panel card-base fixed inset-x-4 top-20 z-50 hidden p-2 shadow-xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(92vw,30rem)]"
+  >
+    <div class="search-bar lg:hidden">
+      <Icon name="lucide:search" class="size-4 text-base-content/40" />
+      <input
+        id="search-input-mobile"
+        type="search"
+        placeholder={i18n(I18nKey.search)}
+        autocomplete="off"
+        aria-label={i18n(I18nKey.search)}
+        class="search-input h-10 flex-1"
+      />
+    </div>
+
+    <div id="search-results" class="mt-1 max-h-[60vh] overflow-y-auto"></div>
+    <div id="search-empty" class="hidden p-3 text-sm text-base-content/60">
+      {i18n(I18nKey.noSearchResults)}
+    </div>
+  </div>
+</div>
+
+<script>
+  import type {
+    PagefindModule,
+    SearchResult,
+    SearchWindow,
+  } from "@/types/search";
+
+  const fakeResults: SearchResult[] = [
+    {
+      url: "/",
+      meta: { title: "This Is a Fake Search Result" },
+      excerpt:
+        "Because search cannot work in the <mark>dev</mark> environment.",
+    },
+    {
+      url: "/",
+      meta: { title: "Try a Production Build" },
+      excerpt:
+        "Run <mark>astro build</mark> and then preview to test Pagefind.",
+    },
+  ];
+
+  document.addEventListener("astro:page-load", () => {
+    const panel = document.getElementById("search-panel");
+    const resultsContainer = document.getElementById("search-results");
+    const emptyState = document.getElementById("search-empty");
+    const desktopInput = document.getElementById(
+      "search-input-desktop",
+    ) as HTMLInputElement | null;
+    const mobileInput = document.getElementById(
+      "search-input-mobile",
+    ) as HTMLInputElement | null;
+    const switchButton = document.getElementById("search-switch");
+
+    if (!panel || !resultsContainer) return;
+
+    const isDev = import.meta.env.MODE === "development";
+
+    const win = window as SearchWindow;
+    let pagefindLoaded = false;
+    let pagefindReady = false;
+    let initialized = false;
+
+    const setPanel = (show: boolean) => {
+      panel.classList.toggle("hidden", !show);
+      switchButton?.setAttribute("aria-expanded", String(show));
+    };
+
+    const renderResults = (items: SearchResult[]) => {
+      resultsContainer.replaceChildren();
+      emptyState?.classList.toggle("hidden", items.length > 0 || !initialized);
+
+      for (const item of items) {
+        const anchor = document.createElement("a");
+        anchor.href = item.url;
+        anchor.className = "search-result group";
+
+        const title = document.createElement("div");
+        title.className = "search-result-title";
+        title.textContent = item.meta?.title || "Untitled";
+        const chevron = document.createElement("span");
+        chevron.className = "ml-1 text-primary";
+        chevron.textContent = "→";
+        title.appendChild(chevron);
+
+        const excerpt = document.createElement("div");
+        excerpt.className = "search-result-excerpt";
+        excerpt.innerHTML = item.excerpt;
+
+        anchor.appendChild(title);
+        anchor.appendChild(excerpt);
+        resultsContainer.appendChild(anchor);
+      }
+    };
+
+    const doSearch = async (keyword: string) => {
+      const query = keyword.trim();
+      if (!query) {
+        renderResults([]);
+        setPanel(false);
+        return;
+      }
+
+      if (isDev) {
+        renderResults(fakeResults);
+        setPanel(true);
+        return;
+      }
+
+      if (!pagefindReady || !win.pagefind) return;
+
+      try {
+        const response = await win.pagefind.search(query);
+        const items = await Promise.all(
+          response.results.map((result) => result.data()),
+        );
+        renderResults(items);
+        setPanel(items.length > 0);
+      } catch (error) {
+        console.error("Search error:", error);
+        renderResults([]);
+        setPanel(false);
+      }
+    };
+
+    const initPagefind = async () => {
+      if (initialized) return;
+      initialized = true;
+
+      if (isDev) {
+        pagefindLoaded = true;
+        pagefindReady = true;
+        return;
+      }
+
+      try {
+        const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+        const pagefind = (await import(
+          /* @vite-ignore */ `${base}/pagefind/pagefind.js`
+        )) as PagefindModule;
+        await pagefind.options?.({ excerptLength: 20 });
+        win.pagefind = pagefind;
+        pagefindLoaded = true;
+        pagefindReady = true;
+      } catch (error) {
+        console.warn("Failed to load Pagefind:", error);
+        pagefindLoaded = true;
+        pagefindReady = false;
+      }
+
+      if (pagefindLoaded) {
+        const keyword = desktopInput?.value || mobileInput?.value || "";
+        if (keyword.trim()) void doSearch(keyword);
+      }
+    };
+
+    desktopInput?.addEventListener("input", () => {
+      void doSearch(desktopInput.value);
+    });
+    desktopInput?.addEventListener("focus", () => {
+      if (desktopInput.value.trim()) void doSearch(desktopInput.value);
+    });
+    mobileInput?.addEventListener("input", () => {
+      void doSearch(mobileInput.value);
+    });
+
+    switchButton?.addEventListener("click", () => {
+      const isHidden = panel.classList.contains("hidden");
+      setPanel(isHidden);
+      if (isHidden) {
+        mobileInput?.focus();
+        if (mobileInput?.value.trim()) void doSearch(mobileInput.value);
+      }
+    });
+
+    void initPagefind();
+  });
+</script>

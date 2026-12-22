@@ -1,0 +1,31 @@
+---
+import BaseHead from "@components/BaseHead.astro";
+import PhotoSwipe from "@components/PhotoSwipe.astro";
+import { siteConfig } from "@/config";
+import type { LayoutProps } from "@/types/layout";
+
+type Props = LayoutProps;
+
+const {
+  title = siteConfig.title,
+  description = siteConfig.description,
+  image,
+  article,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={siteConfig.lang.replace("_", "-")}>
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      image={image}
+      article={article}
+    />
+  </head>
+  <body class="min-h-screen">
+    <slot />
+    <PhotoSwipe />
+  </body>
+</html>

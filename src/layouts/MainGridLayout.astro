@@ -1,0 +1,107 @@
+---
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import BackToTop from "@components/BackToTop.astro";
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import SideBar from "@components/widget/SideBar.astro";
+import TOC from "@components/widget/TOC.astro";
+import { siteConfig } from "@/config";
+import type { MainGridLayoutProps } from "@/types/layout";
+import Layout from "./Layout.astro";
+
+type Props = MainGridLayoutProps;
+
+const {
+  title = siteConfig.title,
+  description = siteConfig.description,
+  image,
+  isHome = false,
+  headings = [],
+  article = false,
+} = Astro.props;
+
+const bannerEnabled = siteConfig.banner.enable;
+const bannerHeightClass = isHome ? "h-[65vh]" : "h-[35vh]";
+const contentTopClass = bannerEnabled
+  ? isHome
+    ? "pt-[calc(65vh_-_3.5rem)]"
+    : "pt-[calc(35vh_-_3.5rem)]"
+  : "pt-[5.5rem]";
+const creditUrl = siteConfig.banner.credit.url;
+const hasToc = siteConfig.toc.enable && headings.length > 0;
+---
+
+<Layout title={title} description={description} image={image} article={article}>
+  <div class="relative min-h-screen">
+    {bannerEnabled && (
+      <div
+        id="banner-wrapper"
+        class:list={[
+          "absolute inset-x-0 top-0 z-0 overflow-hidden",
+          bannerHeightClass,
+        ]}
+      >
+        <Image
+          src={siteConfig.banner.src}
+          alt=""
+          class="h-full w-full object-cover"
+          style={`object-position: ${siteConfig.banner.position}`}
+          loading={isHome ? "eager" : "lazy"}
+        />
+        <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-base-100/10 via-transparent to-base-100/70" />
+        {siteConfig.banner.credit.enable &&
+          (creditUrl ? (
+            <a
+              href={creditUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-pagefind-ignore
+              class="banner-credit banner-credit-link"
+            >
+              <Icon name="lucide:copyright" class="size-3.5" />
+              {siteConfig.banner.credit.text}
+            </a>
+          ) : (
+            <div data-pagefind-ignore class="banner-credit">
+              <Icon name="lucide:copyright" class="size-3.5" />
+              {siteConfig.banner.credit.text}
+            </div>
+          ))}
+      </div>
+    )}
+
+    <div class="relative z-50 mx-auto w-full max-w-(--page-width) px-4 pt-2">
+      <div class="sticky top-2 z-50">
+        <Navbar />
+      </div>
+    </div>
+
+    <div
+      class:list={[
+        "relative z-10 mx-auto w-full max-w-(--page-width) px-4 pb-8",
+        contentTopClass,
+      ]}
+    >
+      <div class="grid gap-4 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] 2xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)_var(--toc-width)]">
+        <SideBar class="order-2 lg:order-1" />
+        <main id="content" class="order-1 min-w-0 lg:order-2">
+          <slot />
+          <Footer class="hidden lg:block" />
+        </main>
+        {hasToc ? (
+          <aside class="order-3 hidden 2xl:block">
+            <TOC headings={headings} />
+          </aside>
+        ) : (
+          <div id="toc" class="hidden" />
+        )}
+      </div>
+      <div class="lg:hidden">
+        <Footer />
+      </div>
+    </div>
+
+    <BackToTop />
+  </div>
+</Layout>

@@ -1,0 +1,169 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getSortedPosts } from "@utils/content-utils";
+import { formatMonthDay } from "@utils/date-utils";
+import { getPostUrlBySlug, url } from "@utils/url-utils";
+
+const posts = await getSortedPosts();
+
+const grouped = new Map<number, typeof posts>();
+for (const post of posts) {
+  const year = post.data.published.getFullYear();
+  const list = grouped.get(year) ?? [];
+  list.push(post);
+  grouped.set(year, list);
+}
+
+const yearGroups = Array.from(grouped.entries())
+  .map(([year, yearPosts]) => ({ year, posts: yearPosts }))
+  .sort((a, b) => b.year - a.year);
+---
+
+<MainGridLayout
+  title={i18n(I18nKey.archive)}
+  description={i18n(I18nKey.archive)}
+>
+  <div class="card-base p-6 md:p-8">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold md:text-3xl">{i18n(I18nKey.archive)}</h1>
+      <span
+        id="archive-filter-status"
+        class="hidden rounded-full bg-base-200 px-3 py-1 text-xs text-base-content/70"
+      ></span>
+      <a
+        id="archive-clear-filters"
+        href={url("/archive")}
+        class="btn btn-ghost btn-xs hidden"
+      >
+        {i18n(I18nKey.clearFilters)}
+      </a>
+    </div>
+
+    <div id="archive-list" class="flex flex-col gap-8">
+      {yearGroups.map((group) => (
+        <section data-archive-year={group.year}>
+          <div class="mb-3 flex items-center gap-3">
+            <h2 class="text-2xl font-bold text-base-content/70">
+              {group.year}
+            </h2>
+            <span class="h-px flex-1 bg-base-300" />
+            <span class="text-sm text-base-content/45">
+              {group.posts.length}{" "}
+              {i18n(
+                group.posts.length === 1
+                  ? I18nKey.postCount
+                  : I18nKey.postsCount,
+              )}
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            {group.posts.map((post) => (
+              <a
+                href={getPostUrlBySlug(post.data.slug)}
+                data-archive-post
+                data-category={post.data.category ?? ""}
+                data-tags={JSON.stringify(post.data.tags)}
+                data-uncategorized={
+                  post.data.category && post.data.category.trim() !== ""
+                    ? "false"
+                    : "true"
+                }
+                class="group flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 transition hover:bg-base-200"
+              >
+                <time
+                  datetime={post.data.published.toISOString()}
+                  class="w-14 shrink-0 text-sm tabular-nums text-base-content/45"
+                >
+                  {formatMonthDay(post.data.published)}
+                </time>
+                <span class="min-w-0 flex-1 font-medium transition group-hover:translate-x-1 group-hover:text-primary">
+                  {post.data.title}
+                </span>
+                <span class="hidden text-xs text-base-content/35 md:inline">
+                  {post.data.tags.map((tag) => `#${tag}`).join(" ")}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <p id="archive-empty" class="hidden py-8 text-center text-base-content/60">
+      {i18n(I18nKey.noPostsFound)}
+    </p>
+  </div>
+</MainGridLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const list = document.getElementById("archive-list");
+    const empty = document.getElementById("archive-empty");
+    const status = document.getElementById("archive-filter-status");
+    const clear = document.getElementById("archive-clear-filters");
+    if (!list) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const tags = params.getAll("tag").filter(Boolean);
+    const categories = params.getAll("category").filter(Boolean);
+    const uncategorized = params.get("uncategorized") === "true";
+    const isFiltering =
+      tags.length > 0 || categories.length > 0 || uncategorized;
+
+    const posts = Array.from(
+      list.querySelectorAll<HTMLElement>("[data-archive-post]"),
+    );
+    let visibleCount = 0;
+
+    for (const post of posts) {
+      let visible = true;
+
+      if (tags.length > 0) {
+        let postTags: string[] = [];
+        try {
+          postTags = JSON.parse(post.dataset.tags ?? "[]") as string[];
+        } catch {
+          postTags = [];
+        }
+        visible = visible && tags.some((tag) => postTags.includes(tag));
+      }
+
+      if (categories.length > 0) {
+        const category = post.dataset.category ?? "";
+        visible = visible && categories.includes(category);
+      }
+
+      if (uncategorized) {
+        visible = visible && post.dataset.uncategorized === "true";
+      }
+
+      post.classList.toggle("hidden", !visible);
+      if (visible) visibleCount += 1;
+    }
+
+    for (const section of Array.from(
+      list.querySelectorAll<HTMLElement>("[data-archive-year]"),
+    )) {
+      const anyVisible = Boolean(
+        section.querySelector<HTMLElement>("[data-archive-post]:not(.hidden)"),
+      );
+      section.classList.toggle("hidden", !anyVisible);
+    }
+
+    empty?.classList.toggle("hidden", visibleCount > 0);
+    status?.classList.toggle("hidden", !isFiltering);
+    clear?.classList.toggle("hidden", !isFiltering);
+
+    if (status) {
+      const filterParts = [
+        ...tags.map((tag) => `#${tag}`),
+        ...categories.map((category) => category),
+        ...(uncategorized ? ["uncategorized"] : []),
+      ];
+      status.textContent = `${filterParts.join(", ")} · ${visibleCount}/${posts.length}`;
+    }
+  });
+</script>

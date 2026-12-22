@@ -1,0 +1,21 @@
+@layer components {
+  .markdown-content {
+    @apply prose prose-base dark:prose-invert prose-headings:font-bold prose-a:text-primary prose-strong:text-base-content prose-code:font-mono prose-code:before:content-none prose-code:after:content-none max-w-none;
+  }
+
+  .markdown-content :where(code):not(pre code) {
+    @apply bg-base-200 rounded px-1.5 py-0.5 font-mono text-sm;
+  }
+
+  .markdown-content :where(img) {
+    @apply rounded-box;
+  }
+
+  .markdown-content :where(blockquote) {
+    @apply border-primary/40;
+  }
+}
+
+.katex-display {
+  @apply overflow-x-auto overflow-y-hidden py-2;
+}

@@ -1,0 +1,38 @@
+---
+import { Icon } from "astro-icon/components";
+import type { NavMenuPanelProps } from "@/types/component";
+import { isActivePath, url } from "@utils/url-utils";
+
+type Props = NavMenuPanelProps;
+const { links } = Astro.props;
+const pathname = Astro.url.pathname;
+---
+
+<div
+  id="nav-menu-panel"
+  class="card-base absolute right-0 top-full z-50 mt-2 hidden w-56 p-2 shadow-xl md:hidden"
+>
+  <ul class="menu w-full p-0">
+    {links.map((link) => (
+      <li>
+        <a
+          href={link.external ? link.url : url(link.url)}
+          target={link.external ? "_blank" : undefined}
+          rel={link.external ? "noopener noreferrer" : undefined}
+          class:list={[
+            "nav-link",
+            {
+              "nav-link-active":
+                !link.external && isActivePath(link.url, pathname),
+            },
+          ]}
+        >
+          {link.name}
+          {link.external && (
+            <Icon name="lucide:external-link" class="size-3.5" />
+          )}
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>

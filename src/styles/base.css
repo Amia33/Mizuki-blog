@@ -1,0 +1,25 @@
+:root {
+  --page-width: 75rem;
+  --sidebar-width: 17.5rem;
+  --toc-width: 17rem;
+
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html {
+  @apply scroll-smooth;
+}
+
+body {
+  @apply bg-base-100 text-base-content min-h-screen font-serif antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

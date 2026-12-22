@@ -1,0 +1,41 @@
+---
+import { Icon } from "astro-icon/components";
+import type { StylableProps } from "@/types/common";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getCategoryList } from "@utils/content-utils";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = StylableProps;
+
+const { class: className, style } = Astro.props;
+const categories = await getCategoryList();
+const isCollapsed = categories.length >= 5;
+---
+
+<WidgetLayout
+  name={i18n(I18nKey.categories)}
+  id="categories"
+  isCollapsed={isCollapsed}
+  class={className}
+  style={style}
+>
+  <div class="flex flex-col gap-1">
+    {categories.map((category) => (
+      <a
+        href={category.url}
+        aria-label={`View all posts in the ${category.name} category`}
+        class="row-link flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm"
+      >
+        <span class="inline-flex min-w-0 items-center gap-2">
+          <Icon
+            name="lucide:folder"
+            class="size-4 shrink-0 text-base-content/50"
+          />
+          <span class="truncate">{category.name}</span>
+        </span>
+        <span class="badge badge-ghost badge-sm">{category.count}</span>
+      </a>
+    ))}
+  </div>
+</WidgetLayout>

@@ -1,0 +1,94 @@
+---
+import { Icon } from "astro-icon/components";
+import type { PostCardProps } from "@/types/post";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import PostImage from "./misc/PostImage.astro";
+import PostMeta from "./PostMeta.astro";
+
+type Props = PostCardProps;
+
+const {
+  entry,
+  title,
+  url,
+  published,
+  updated,
+  tags,
+  category,
+  image,
+  description,
+  words,
+  minutes,
+  class: className,
+  style,
+} = Astro.props;
+const hasCover = Boolean(image);
+---
+
+<article class:list={["post-card group", className]} style={style}>
+  <div class:list={["flex-1 p-6 md:p-8", { "md:pr-44": hasCover }]}>
+    <a
+      href={url}
+      class="block text-2xl font-bold leading-tight transition group-hover:text-primary"
+    >
+      {title}
+    </a>
+
+    <PostMeta
+      class="mt-3"
+      published={published}
+      updated={updated}
+      tags={tags}
+      category={category}
+      hideTagsForMobile
+      hideUpdateDate
+    />
+
+    <p class="mt-3 line-clamp-2 text-base-content/75">
+      {description || i18n(I18nKey.noDescription)}
+    </p>
+
+    <div class="mt-4 flex items-center gap-3 text-xs text-base-content/50">
+      <span>
+        {words} {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+      </span>
+      <span aria-hidden="true">|</span>
+      <span>
+        {minutes}
+        {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+      </span>
+    </div>
+  </div>
+
+  {hasCover && (
+    <a
+      href={url}
+      aria-label={title}
+      class="relative m-4 h-48 overflow-hidden rounded-box md:absolute md:inset-y-3 md:right-3 md:m-0 md:h-auto md:w-40"
+    >
+      <PostImage
+        src={image}
+        postSlug={entry.data.slug}
+        alt={`Cover image for ${title}`}
+        class="media-zoom"
+      />
+      <span class="media-overlay">
+        <Icon
+          name="lucide:chevron-right"
+          class="size-8 text-white opacity-0 transition group-hover:opacity-100"
+        />
+      </span>
+    </a>
+  )}
+
+  {!hasCover && (
+    <a
+      href={url}
+      aria-label={title}
+      class="hidden items-center justify-center rounded-box bg-base-200 p-3 text-primary md:flex md:w-14"
+    >
+      <Icon name="lucide:chevron-right" class="size-6" />
+    </a>
+  )}
+</article>

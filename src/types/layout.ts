@@ -1,0 +1,20 @@
+import type { ImageMetadata, MarkdownHeading } from "astro";
+
+export type BaseHeadProps = {
+  title: string;
+  description: string;
+  image?: ImageMetadata;
+  article?: boolean;
+};
+
+export type LayoutProps = {
+  title?: string;
+  description?: string;
+  image?: ImageMetadata;
+  article?: boolean;
+};
+
+export type MainGridLayoutProps = LayoutProps & {
+  isHome?: boolean;
+  headings?: MarkdownHeading[];
+};

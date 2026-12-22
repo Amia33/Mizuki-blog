@@ -1,0 +1,21 @@
+---
+import type { ClassNameProps } from "@/types/common";
+import Categories from "./Categories.astro";
+import Profile from "./Profile.astro";
+import Tags from "./Tags.astro";
+
+type Props = ClassNameProps;
+
+const { class: className } = Astro.props;
+---
+
+<div
+  class:list={[className, "flex w-full flex-col gap-4"]}
+  data-pagefind-ignore
+>
+  <Profile />
+  <div class="sticky top-24 flex flex-col gap-4">
+    <Categories />
+    <Tags />
+  </div>
+</div>

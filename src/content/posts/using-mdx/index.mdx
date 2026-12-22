@@ -1,0 +1,22 @@
+---
+title: "Using MDX"
+slug: "using-mdx"
+published: 2025-09-05
+description: "A short MDX example using a daisyUI Alert component."
+image: "./cover.jpg"
+tags:
+  - mdx
+  - demo
+category: "Guides"
+draft: false
+---
+
+import Alert from "@components/mdx/Alert.astro";
+
+MDX files can import Astro components and render them alongside Markdown.
+
+<Alert type="info" title="MDX works">
+  This alert is a daisyUI `alert` inside an MDX post.
+</Alert>
+
+This post shares a date with **First Post**; deterministic sorting places it after `first-post` by slug.

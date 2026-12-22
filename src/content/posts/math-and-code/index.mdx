@@ -1,0 +1,51 @@
+---
+title: "Math and Code"
+slug: "math-and-code"
+published: 2026-11-10
+description: "KaTeX inline and display math plus Expressive Code blocks."
+image: "./cover.jpg"
+tags:
+  - math
+  - code
+category: "Guides"
+draft: false
+---
+
+This post demonstrates math and syntax highlighting.
+
+## Inline and display math
+
+Euler's identity is $e^{i\pi} + 1 = 0$, and the Gaussian integral is:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}
+$$
+
+The quadratic formula is $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+## Code blocks
+
+```js showLineNumbers
+// A long line to check Expressive Code's wrapping behavior
+const result =
+  await fetchDataWithAVeryLongFunctionNameThatWillWrapWhenTheContainerBecomesTooNarrowForTheLine(
+    "example",
+  );
+console.log(result);
+```
+
+```bash
+pnpm install
+pnpm build
+pnpm preview
+```
+
+```python
+def fibonacci(n: int) -> int:
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+```
+
+CJK mixed with code: 這段文字用來測試中文字型與程式碼區塊的搭配顯示。

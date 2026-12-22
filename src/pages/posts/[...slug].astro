@@ -1,0 +1,133 @@
+---
+import { render } from "astro:content";
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import PostImage from "@components/misc/PostImage.astro";
+import PostMeta from "@components/PostMeta.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { PostRemarkMeta } from "@/types/content";
+import type { PostPageProps } from "@/types/post";
+import { getSortedPosts } from "@utils/content-utils";
+import { getPostUrlBySlug } from "@utils/url-utils";
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts();
+  return posts.map((entry, index) => ({
+    params: { slug: entry.data.slug },
+    props: {
+      entry,
+      prev: index + 1 < posts.length ? posts[index + 1] : undefined,
+      next: index > 0 ? posts[index - 1] : undefined,
+    },
+  }));
+}
+
+type Props = PostPageProps;
+
+const { entry, prev, next } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const meta = remarkPluginFrontmatter as PostRemarkMeta;
+const words = Math.max(0, Math.round(Number(meta.words ?? 0)));
+const minutes = Math.max(1, Math.round(Number(meta.minutes ?? 1)));
+const hasCover = Boolean(entry.data.image);
+---
+
+<MainGridLayout
+  title={entry.data.title}
+  description={entry.data.description || entry.data.title}
+  headings={headings}
+  article={true}
+>
+  <article
+    id="post-container"
+    class="card-base px-6 pt-6 pb-8 md:px-9 md:pt-8"
+    data-pagefind-body
+  >
+    <div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-base-content/55">
+      <span class="meta-item">
+        <Icon name="lucide:file-text" class="size-4" />
+        {words}
+        {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+      </span>
+      <span class="meta-item">
+        <Icon name="lucide:clock" class="size-4" />
+        {minutes}
+        {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+      </span>
+    </div>
+
+    <h1
+      class="mb-4 text-3xl font-bold leading-tight md:text-4xl"
+      data-pagefind-meta="title"
+    >
+      {entry.data.title}
+    </h1>
+
+    <div data-pagefind-ignore>
+      <PostMeta
+        published={entry.data.published}
+        updated={entry.data.updated}
+        tags={entry.data.tags}
+        category={entry.data.category}
+        class="mb-5"
+      />
+    </div>
+
+    {hasCover && (
+      <div
+        id="post-cover"
+        class="mb-8 overflow-hidden rounded-box"
+        data-pagefind-ignore
+      >
+        <PostImage
+          src={entry.data.image}
+          postSlug={entry.data.slug}
+          alt={`Cover image for ${entry.data.title}`}
+          class="max-h-112 w-full"
+          loading="eager"
+        />
+      </div>
+    )}
+
+    <div class="markdown-content">
+      <Content />
+    </div>
+  </article>
+
+  <nav
+    aria-label="Post navigation"
+    class="mt-4 flex flex-col justify-between gap-3 overflow-hidden md:flex-row"
+    data-pagefind-ignore
+  >
+    {prev ? (
+      <a href={getPostUrlBySlug(prev.data.slug)} class="post-nav-link group">
+        <Icon name="lucide:chevron-left" class="size-6 shrink-0 text-primary" />
+        <span class="min-w-0">
+          <span class="post-nav-label">{i18n(I18nKey.previous)}</span>
+          <span class="post-nav-title">{prev.data.title}</span>
+        </span>
+      </a>
+    ) : (
+      <span class="hidden flex-1 md:block" />
+    )}
+
+    {next ? (
+      <a
+        href={getPostUrlBySlug(next.data.slug)}
+        class="post-nav-link post-nav-link-next group"
+      >
+        <span class="min-w-0">
+          <span class="post-nav-label">{i18n(I18nKey.next)}</span>
+          <span class="post-nav-title">{next.data.title}</span>
+        </span>
+        <Icon
+          name="lucide:chevron-right"
+          class="size-6 shrink-0 text-primary"
+        />
+      </a>
+    ) : (
+      <span class="hidden flex-1 md:block" />
+    )}
+  </nav>
+</MainGridLayout>
