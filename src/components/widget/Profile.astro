@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
 import { profileConfig } from "@/config";
 import { url } from "@utils/url-utils";
 ---
@@ -17,7 +18,12 @@ import { url } from "@utils/url-utils";
         class="media-zoom object-cover"
       />
     </div>
-    <span class="media-overlay" />
+    <span class="media-overlay">
+      <Icon
+        name="lucide:id-card"
+        class="size-12 scale-90 text-white opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100"
+      />
+    </span>
   </a>
 
   <div class="px-2 pb-1 text-center">
