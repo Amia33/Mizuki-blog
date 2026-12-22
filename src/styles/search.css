@@ -4,7 +4,11 @@
   }
 
   .search-input {
-    @apply bg-transparent text-sm outline-none;
+    @apply placeholder:text-base-content/40 appearance-none border-0 bg-transparent p-0 text-sm shadow-none ring-0 outline-none focus:border-0 focus:ring-0 focus:outline-none;
+  }
+
+  .search-loading {
+    @apply text-base-content/60 flex items-center gap-2 p-3 text-sm;
   }
 
   .search-result {
@@ -17,5 +21,9 @@
 
   .search-result-excerpt {
     @apply text-base-content/60 text-sm;
+  }
+
+  .search-result-excerpt mark {
+    @apply text-primary bg-transparent font-semibold;
   }
 }

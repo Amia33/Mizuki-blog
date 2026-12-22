@@ -48,6 +48,15 @@ import { i18n } from "@i18n/translation";
     </div>
 
     <div id="search-results" class="mt-1 max-h-[60vh] overflow-y-auto"></div>
+    <div
+      id="search-loading"
+      class="search-loading hidden"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="loading loading-spinner loading-sm text-primary"></span>
+      {i18n(I18nKey.searching)}
+    </div>
     <div id="search-empty" class="hidden p-3 text-sm text-base-content/60">
       {i18n(I18nKey.noSearchResults)}
     </div>
@@ -76,9 +85,39 @@ import { i18n } from "@i18n/translation";
     },
   ];
 
+  const isDev = import.meta.env.MODE === "development";
+  let pagefindPromise: Promise<boolean> | null = null;
+
+  const loadPagefind = (): Promise<boolean> => {
+    if (isDev) return Promise.resolve(true);
+
+    const win = window as SearchWindow;
+    if (win.pagefind) return Promise.resolve(true);
+
+    if (!pagefindPromise) {
+      pagefindPromise = (async () => {
+        try {
+          const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+          const pagefind = (await import(
+            /* @vite-ignore */ `${base}/pagefind/pagefind.js`
+          )) as PagefindModule;
+          await pagefind.options?.({ excerptLength: 20 });
+          win.pagefind = pagefind;
+          return true;
+        } catch (error) {
+          console.warn("Failed to load Pagefind:", error);
+          pagefindPromise = null;
+          return false;
+        }
+      })();
+    }
+    return pagefindPromise;
+  };
+
   document.addEventListener("astro:page-load", () => {
     const panel = document.getElementById("search-panel");
     const resultsContainer = document.getElementById("search-results");
+    const loadingState = document.getElementById("search-loading");
     const emptyState = document.getElementById("search-empty");
     const desktopInput = document.getElementById(
       "search-input-desktop",
@@ -90,21 +129,25 @@ import { i18n } from "@i18n/translation";
 
     if (!panel || !resultsContainer) return;
 
-    const isDev = import.meta.env.MODE === "development";
-
     const win = window as SearchWindow;
-    let pagefindLoaded = false;
-    let pagefindReady = false;
-    let initialized = false;
+    let searchToken = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
     const setPanel = (show: boolean) => {
       panel.classList.toggle("hidden", !show);
       switchButton?.setAttribute("aria-expanded", String(show));
     };
 
+    const setLoading = (loading: boolean) => {
+      loadingState?.classList.toggle("hidden", !loading);
+      resultsContainer.classList.toggle("hidden", loading);
+      if (loading) emptyState?.classList.add("hidden");
+    };
+
     const renderResults = (items: SearchResult[]) => {
       resultsContainer.replaceChildren();
-      emptyState?.classList.toggle("hidden", items.length > 0 || !initialized);
+      setLoading(false);
+      emptyState?.classList.toggle("hidden", items.length > 0);
 
       for (const item of items) {
         const anchor = document.createElement("a");
@@ -129,13 +172,10 @@ import { i18n } from "@i18n/translation";
       }
     };
 
-    const doSearch = async (keyword: string) => {
+    const runSearch = async (keyword: string, token: number) => {
+      if (token !== searchToken) return;
       const query = keyword.trim();
-      if (!query) {
-        renderResults([]);
-        setPanel(false);
-        return;
-      }
+      if (!query) return;
 
       if (isDev) {
         renderResults(fakeResults);
@@ -143,72 +183,72 @@ import { i18n } from "@i18n/translation";
         return;
       }
 
-      if (!pagefindReady || !win.pagefind) return;
+      const ready = await loadPagefind();
+      if (token !== searchToken) return;
+      if (!ready || !win.pagefind) {
+        renderResults([]);
+        return;
+      }
 
       try {
         const response = await win.pagefind.search(query);
         const items = await Promise.all(
           response.results.map((result) => result.data()),
         );
+        if (token !== searchToken) return;
         renderResults(items);
-        setPanel(items.length > 0);
+        setPanel(true);
       } catch (error) {
+        if (token !== searchToken) return;
         console.error("Search error:", error);
         renderResults([]);
         setPanel(false);
       }
     };
 
-    const initPagefind = async () => {
-      if (initialized) return;
-      initialized = true;
+    const scheduleSearch = (keyword: string) => {
+      const query = keyword.trim();
+      const token = ++searchToken;
+      if (debounceTimer) clearTimeout(debounceTimer);
 
-      if (isDev) {
-        pagefindLoaded = true;
-        pagefindReady = true;
+      if (!query) {
+        renderResults([]);
+        setPanel(false);
         return;
       }
 
-      try {
-        const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-        const pagefind = (await import(
-          /* @vite-ignore */ `${base}/pagefind/pagefind.js`
-        )) as PagefindModule;
-        await pagefind.options?.({ excerptLength: 20 });
-        win.pagefind = pagefind;
-        pagefindLoaded = true;
-        pagefindReady = true;
-      } catch (error) {
-        console.warn("Failed to load Pagefind:", error);
-        pagefindLoaded = true;
-        pagefindReady = false;
-      }
-
-      if (pagefindLoaded) {
-        const keyword = desktopInput?.value || mobileInput?.value || "";
-        if (keyword.trim()) void doSearch(keyword);
-      }
+      setPanel(true);
+      setLoading(true);
+      debounceTimer = setTimeout(() => {
+        void runSearch(query, token);
+      }, 120);
     };
 
     desktopInput?.addEventListener("input", () => {
-      void doSearch(desktopInput.value);
+      scheduleSearch(desktopInput.value);
     });
     desktopInput?.addEventListener("focus", () => {
-      if (desktopInput.value.trim()) void doSearch(desktopInput.value);
+      void loadPagefind();
+      if (desktopInput.value.trim()) scheduleSearch(desktopInput.value);
     });
     mobileInput?.addEventListener("input", () => {
-      void doSearch(mobileInput.value);
+      scheduleSearch(mobileInput.value);
     });
 
     switchButton?.addEventListener("click", () => {
       const isHidden = panel.classList.contains("hidden");
       setPanel(isHidden);
       if (isHidden) {
+        void loadPagefind();
         mobileInput?.focus();
-        if (mobileInput?.value.trim()) void doSearch(mobileInput.value);
+        if (mobileInput?.value.trim()) scheduleSearch(mobileInput.value);
       }
     });
 
-    void initPagefind();
+    const initialKeyword = desktopInput?.value || mobileInput?.value || "";
+    if (initialKeyword.trim()) {
+      void loadPagefind();
+      scheduleSearch(initialKeyword);
+    }
   });
 </script>

@@ -3,6 +3,7 @@ enum I18nKey {
   about = "about",
   archive = "archive",
   search = "search",
+  searching = "searching",
 
   tags = "tags",
   categories = "categories",

@@ -5,6 +5,7 @@ export const zh_TW: Record<I18nKey, string> = {
   about: "關於",
   archive: "文章彙整",
   search: "搜尋",
+  searching: "搜尋中...",
   tags: "標籤",
   categories: "分類",
   recentPosts: "最新文章",

@@ -5,6 +5,7 @@ export const en: Record<I18nKey, string> = {
   about: "About",
   archive: "Archive",
   search: "Search",
+  searching: "Searching...",
   tags: "Tags",
   categories: "Categories",
   recentPosts: "Recent Posts",

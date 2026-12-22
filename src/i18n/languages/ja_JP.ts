@@ -5,6 +5,7 @@ export const ja_JP: Record<I18nKey, string> = {
   about: "このサイトについて",
   archive: "アーカイブ",
   search: "検索",
+  searching: "検索中...",
   tags: "タグ",
   categories: "カテゴリー",
   recentPosts: "最近の投稿",
