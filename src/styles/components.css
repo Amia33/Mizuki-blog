@@ -36,6 +36,6 @@
   }
 
   .banner-credit-link {
-    @apply transition hover:bg-black/70;
+    @apply transition hover:bg-black/70 hover:pr-7;
   }
 }

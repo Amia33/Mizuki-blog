@@ -57,10 +57,14 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
               target="_blank"
               rel="noopener noreferrer"
               data-pagefind-ignore
-              class="banner-credit banner-credit-link"
+              class="banner-credit banner-credit-link group"
             >
               <Icon name="lucide:copyright" class="size-3.5" />
               {siteConfig.banner.credit.text}
+              <Icon
+                name="lucide:external-link"
+                class="absolute top-1/2 right-2.5 size-3 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100"
+              />
             </a>
           ) : (
             <div data-pagefind-ignore class="banner-credit">
@@ -83,14 +87,14 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
         contentTopClass,
       ]}
     >
-      <div class="grid gap-4 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] 2xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)_var(--toc-width)]">
+      <div class="relative grid gap-4 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
         <SideBar class="order-2 lg:order-1" />
         <main id="content" class="order-1 min-w-0 lg:order-2">
           <slot />
           <Footer class="hidden lg:block" />
         </main>
         {hasToc ? (
-          <aside class="order-3 hidden 2xl:block">
+          <aside class="absolute inset-y-0 left-full ml-4 hidden w-(--toc-width) 2xl:block">
             <TOC headings={headings} />
           </aside>
         ) : (

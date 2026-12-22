@@ -1,7 +1,7 @@
 :root {
   --page-width: 75rem;
   --sidebar-width: 17.5rem;
-  --toc-width: 17rem;
+  --toc-width: min(17rem, calc((100vw - var(--page-width)) / 2 - 1rem));
 
   color-scheme: light;
 }
