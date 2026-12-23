@@ -1,9 +1,22 @@
-import { defineEcConfig } from "astro-expressive-code";
+import { defineEcConfig, pluginFramesTexts } from "astro-expressive-code";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
+import { siteLang } from "./src/constants/site.ts";
+import { en } from "./src/i18n/languages/en.ts";
+import { ja_JP } from "./src/i18n/languages/ja_JP.ts";
+import { zh_TW } from "./src/i18n/languages/zh_TW.ts";
+
+const translations = { en, ja_JP, zh_TW };
+const texts = translations[siteLang] ?? en;
+
+pluginFramesTexts.overrideTexts(undefined, {
+  copyButtonCopied: texts.copyButtonCopied,
+  copyButtonTooltip: texts.copyButtonTooltip,
+});
 
 export default defineEcConfig({
   themes: ["github-light", "github-dark"],
+  defaultLocale: siteLang.replace("_", "-"),
   useDarkModeMediaQuery: false,
   themeCssSelector: (theme) =>
     theme.name.includes("light")

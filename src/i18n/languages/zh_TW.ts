@@ -32,4 +32,8 @@ export const zh_TW: Record<I18nKey, string> = {
   filteredPosts: "篩選結果",
   clearFilters: "清除篩選",
   more: "更多",
+  footnoteLabel: "註腳",
+  footnoteBackLabel: "返回引用 {reference}",
+  copyButtonTooltip: "複製到剪貼簿",
+  copyButtonCopied: "已複製！",
 };

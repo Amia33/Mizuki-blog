@@ -32,4 +32,8 @@ export const en: Record<I18nKey, string> = {
   filteredPosts: "Filtered posts",
   clearFilters: "Clear filters",
   more: "More",
+  footnoteLabel: "Footnotes",
+  footnoteBackLabel: "Back to reference {reference}",
+  copyButtonTooltip: "Copy to clipboard",
+  copyButtonCopied: "Copied!",
 };

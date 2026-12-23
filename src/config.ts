@@ -1,5 +1,6 @@
 import avatar from "./assets/avatar.webp";
 import banner from "./assets/banner.webp";
+import { siteLang } from "./constants/site";
 import type { ProfileConfig, SiteConfig } from "./types/config";
 import { LinkPreset, type NavBarConfig } from "./types/navigation";
 
@@ -8,12 +9,12 @@ export const siteConfig: SiteConfig = {
   subtitle: "重なる想いと過去",
   description:
     "Refreshed astro framework blog theme derived from saicaca/fuwari",
-  lang: "en",
+  lang: siteLang,
   pageSize: 8,
   banner: {
     enable: true,
     src: banner,
-    position: "top",
+    position: "center",
     credit: {
       enable: true,
       text: "포포포",

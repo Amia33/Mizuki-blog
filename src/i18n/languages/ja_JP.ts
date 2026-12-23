@@ -32,4 +32,8 @@ export const ja_JP: Record<I18nKey, string> = {
   filteredPosts: "絞り込み結果",
   clearFilters: "絞り込みを解除",
   more: "もっと見る",
+  footnoteLabel: "脚注",
+  footnoteBackLabel: "参照 {reference} に戻る",
+  copyButtonTooltip: "クリップボードにコピー",
+  copyButtonCopied: "コピーしました",
 };

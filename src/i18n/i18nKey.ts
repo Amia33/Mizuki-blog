@@ -35,6 +35,11 @@ enum I18nKey {
   filteredPosts = "filteredPosts",
   clearFilters = "clearFilters",
   more = "more",
+
+  footnoteLabel = "footnoteLabel",
+  footnoteBackLabel = "footnoteBackLabel",
+  copyButtonTooltip = "copyButtonTooltip",
+  copyButtonCopied = "copyButtonCopied",
 }
 
 export default I18nKey;

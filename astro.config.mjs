@@ -8,9 +8,16 @@ import tailwindcss from "@tailwindcss/vite";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import { satteri } from "@astrojs/markdown-satteri";
+import { siteLang } from "./src/constants/site.ts";
+import { en } from "./src/i18n/languages/en.ts";
+import { ja_JP } from "./src/i18n/languages/ja_JP.ts";
+import { zh_TW } from "./src/i18n/languages/zh_TW.ts";
 import pagefindIntegration from "./src/integrations/pagefind.mjs";
 import { satteriKatex } from "./src/plugins/satteri-katex.ts";
 import { satteriReadingTime } from "./src/plugins/satteri-reading-time.ts";
+
+const translations = { en, ja_JP, zh_TW };
+const texts = translations[siteLang] ?? en;
 
 // https://astro.build/config
 export default defineConfig({
@@ -30,7 +37,13 @@ export default defineConfig({
     processor: satteri({
       features: {
         math: true,
-        cjkFriendlyEmphasis: true,
+        gfm: {
+          cjkFriendlyEmphasis: true,
+          footnotes: {
+            label: texts.footnoteLabel,
+            backLabel: texts.footnoteBackLabel,
+          },
+        },
       },
       mdastPlugins: [satteriReadingTime(), satteriKatex],
     }),
