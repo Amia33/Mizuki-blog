@@ -1,5 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 import type { WidgetLayoutProps } from "@/types/component";
 
 type Props = WidgetLayoutProps;
@@ -7,21 +9,48 @@ type Props = WidgetLayoutProps;
 const { name, id, isCollapsed = false, class: className, style } = Astro.props;
 ---
 
-<details
+<div
   id={id}
-  open={!isCollapsed}
-  class:list={["card-base group py-2", className]}
+  data-widget
+  class:list={["card-base py-2", className]}
   style={style}
   data-pagefind-ignore
 >
-  <summary class="link-hover flex cursor-pointer list-none items-center justify-between px-4 py-2 font-bold [&::-webkit-details-marker]:hidden">
-    <span>{name}</span>
-    <Icon
-      name="lucide:chevron-down"
-      class="size-4 text-base-content/50 transition group-open:rotate-180"
-    />
-  </summary>
-  <div class="px-3 pb-2">
+  <div class="px-4 py-2 font-bold">{name}</div>
+  <div
+    data-widget-content
+    class:list={["px-3 pb-2", { "max-h-30 overflow-hidden": isCollapsed }]}
+  >
     <slot />
   </div>
-</details>
+  {isCollapsed && (
+    <div data-widget-expand-wrap class="flex justify-center px-3 pb-1">
+      <button
+        type="button"
+        data-widget-expand
+        class="text-primary hover:bg-base-200 inline-flex w-full items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+      >
+        <Icon name="lucide:ellipsis" class="size-4" />
+        {i18n(I18nKey.more)}
+      </button>
+    </div>
+  )}
+</div>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-widget-expand]")
+      .forEach((button) => {
+        button.addEventListener("click", () => {
+          const widget = button.closest<HTMLElement>("[data-widget]");
+          const content = widget?.querySelector<HTMLElement>(
+            "[data-widget-content]",
+          );
+          if (!widget || !content) return;
+          content.classList.remove("max-h-[7.5rem]", "overflow-hidden");
+          button.closest("[data-widget-expand-wrap]")?.remove();
+        });
+      });
+  });
+</script>
