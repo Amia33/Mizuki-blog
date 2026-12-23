@@ -16,6 +16,12 @@ const visibleHeadings =
   headings.length > 0 && minDepth < 10
     ? headings.filter((heading) => heading.depth < minDepth + maxLevel)
     : [];
+
+let topLevelNumber = 0;
+const tocHeadings = visibleHeadings.map((heading) => ({
+  ...heading,
+  number: heading.depth === minDepth ? ++topLevelNumber : undefined,
+}));
 ---
 
 {visibleHeadings.length > 0 && (
@@ -32,19 +38,31 @@ const visibleHeadings =
       Contents
     </div>
     <div class="flex flex-col gap-1">
-      {visibleHeadings.map((heading) => (
+      {tocHeadings.map((heading) => (
         <a
           href={`#${heading.slug}`}
           data-toc-link
-          class:list={[
-            "row-link block rounded-lg px-2 py-1.5 text-sm text-base-content/65 aria-current:bg-base-200 aria-current:font-medium aria-current:text-primary",
-            {
-              "ml-4": heading.depth === minDepth + 1,
-              "ml-8": heading.depth >= minDepth + 2,
-            },
-          ]}
+          class="row-link flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-base-content/65 aria-current:bg-base-200 aria-current:font-medium aria-current:text-primary"
         >
-          {heading.text}
+          <span
+            class:list={[
+              "flex size-5 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+              {
+                "bg-primary/15 text-primary": heading.depth === minDepth,
+                "ml-4": heading.depth === minDepth + 1,
+                "ml-8": heading.depth >= minDepth + 2,
+              },
+            ]}
+          >
+            {heading.number}
+            {heading.depth === minDepth + 1 && (
+              <span class="bg-base-300 size-2 rounded-[0.1875rem]" />
+            )}
+            {heading.depth >= minDepth + 2 && (
+              <span class="bg-base-300 size-1.5 rounded-sm" />
+            )}
+          </span>
+          <span class="min-w-0">{heading.text}</span>
         </a>
       ))}
     </div>
