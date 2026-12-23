@@ -37,8 +37,8 @@ export default defineConfig({
     processor: satteri({
       features: {
         math: true,
+        cjkFriendlyEmphasis: true,
         gfm: {
-          cjkFriendlyEmphasis: true,
           footnotes: {
             label: texts.footnoteLabel,
             backLabel: texts.footnoteBackLabel,
