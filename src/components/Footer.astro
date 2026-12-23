@@ -12,7 +12,27 @@ const year = new Date().getFullYear();
   class:list={["mt-8 py-6 text-center text-sm text-base-content/50", className]}
 >
   <p>
-    &copy; {year} {siteConfig.title}. Built with Astro, Tailwind CSS &amp;
-    daisyUI.
+    &copy; {year} {siteConfig.title} All Rights Reserved.
+  </p>
+  <p class="mt-2 flex justify-center gap-4">
+    <a href="/rss.xml" class="hover:text-base-content transition-colors">
+      RSS
+    </a>
+    &nbsp;/&nbsp;
+    <a
+      href="/sitemap-index.xml"
+      class="hover:text-base-content transition-colors"
+    >
+      Sitemap
+    </a>
+    &nbsp;/&nbsp;
+    <a
+      href="https://astro.build"
+      class="hover:text-base-content transition-colors"
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      Astro
+    </a>
   </p>
 </footer>
