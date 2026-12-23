@@ -13,7 +13,7 @@ export const siteConfig: SiteConfig = {
   banner: {
     enable: true,
     src: banner,
-    position: "center",
+    position: "top",
     credit: {
       enable: true,
       text: "포포포",
