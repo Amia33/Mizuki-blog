@@ -41,7 +41,10 @@ const showUpdated =
 
   <span class="meta-item">
     <Icon name="lucide:folder" class="size-4" />
-    <a href={getCategoryUrl(category)} class="link-hover">
+    <a
+      href={getCategoryUrl(category)}
+      class="link-hover -mx-1.5 -my-1 inline-flex items-center rounded-md px-1.5 py-1 no-underline hover:bg-base-200 hover:no-underline"
+    >
       {category || i18n(I18nKey.uncategorized)}
     </a>
   </span>
@@ -56,8 +59,11 @@ const showUpdated =
     <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       {tags.length > 0 ? (
         tags.map((tag) => (
-          <a href={getTagUrl(tag)} class="link-hover">
-            #{tag.trim()}
+          <a
+            href={getTagUrl(tag)}
+            class="link-hover -mx-1.5 -my-1 inline-flex items-center rounded-md px-1.5 py-1 no-underline hover:bg-base-200 hover:no-underline"
+          >
+            {tag.trim()}
           </a>
         ))
       ) : (
