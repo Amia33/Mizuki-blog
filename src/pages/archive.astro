@@ -83,7 +83,7 @@ const yearGroups = Array.from(grouped.entries())
                   {post.data.title}
                 </span>
                 <span class="hidden text-xs text-base-content/35 md:inline">
-                  {post.data.tags.map((tag) => `#${tag}`).join(" ")}
+                  {post.data.tags.map((tag) => tag.trim()).join(" ")}
                 </span>
               </a>
             ))}
@@ -159,7 +159,7 @@ const yearGroups = Array.from(grouped.entries())
 
     if (status) {
       const filterParts = [
-        ...tags.map((tag) => `#${tag}`),
+        ...tags.map((tag) => tag),
         ...categories.map((category) => category),
         ...(uncategorized ? ["uncategorized"] : []),
       ];
