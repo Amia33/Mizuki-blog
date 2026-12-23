@@ -18,6 +18,16 @@ body {
   @apply bg-base-100 text-base-content min-h-screen font-serif antialiased;
 }
 
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+}
+
+::view-transition-image-pair(root) {
+  mix-blend-mode: normal !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

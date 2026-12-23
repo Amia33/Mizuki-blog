@@ -27,5 +27,19 @@ const {
   <body class="min-h-screen">
     <slot />
     <PhotoSwipe />
+    <script>
+      document.addEventListener("astro:after-swap", () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          return;
+        const content = document.getElementById("content");
+        content?.animate(
+          [
+            { opacity: 0.65, transform: "translateY(8px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          { duration: 220, easing: "ease-out" },
+        );
+      });
+    </script>
   </body>
 </html>
