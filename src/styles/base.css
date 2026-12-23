@@ -2,6 +2,8 @@
   --page-width: 75rem;
   --sidebar-width: 17.5rem;
   --toc-width: min(17rem, calc((100vw - var(--page-width)) / 2 - 1rem));
+  --sticky-top: calc(4.5rem + 0.75rem);
+  --post-cover-width: 14rem;
 
   color-scheme: light;
 }

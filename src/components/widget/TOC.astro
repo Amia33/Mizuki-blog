@@ -30,7 +30,7 @@ const tocHeadings = visibleHeadings.map((heading) => ({
     aria-label="Table of contents"
     data-pagefind-ignore
     class:list={[
-      "card-base sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto bg-base-100/90 p-3 backdrop-blur",
+      "card-base sticky top-(--sticky-top) max-h-[calc(100vh-var(--sticky-top)-2rem)] overflow-y-auto bg-base-100/90 p-3 backdrop-blur",
       className,
     ]}
   >

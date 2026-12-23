@@ -27,7 +27,12 @@ const hasCover = Boolean(image);
 ---
 
 <article class:list={["post-card", className]} style={style}>
-  <div class:list={["flex-1 p-6 md:p-8", hasCover ? "md:pr-44" : "md:pr-18"]}>
+  <div
+    class:list={[
+      "flex-1 p-6 md:p-8",
+      hasCover ? "md:pr-[calc(var(--post-cover-width)+1rem)]" : "md:pr-18",
+    ]}
+  >
     <a
       href={url}
       class="block text-2xl font-bold leading-tight transition hover:text-primary"
@@ -65,7 +70,7 @@ const hasCover = Boolean(image);
     <a
       href={url}
       aria-label={title}
-      class="group relative m-4 h-48 overflow-hidden rounded-box md:absolute md:inset-y-3 md:right-3 md:m-0 md:h-auto md:w-40"
+      class="group relative m-4 aspect-video overflow-hidden rounded-box md:absolute md:top-1/2 md:right-3 md:m-0 md:w-(--post-cover-width) md:-translate-y-1/2"
     >
       <PostImage
         src={image}
