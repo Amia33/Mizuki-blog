@@ -24,7 +24,9 @@ const isCollapsed = categories.length >= 5;
     {categories.map((category) => (
       <a
         href={category.url}
-        aria-label={`View all posts in the ${category.name} category`}
+        aria-label={i18n(I18nKey.viewCategoryPosts, {
+          category: category.name,
+        })}
         class="row-link flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm"
       >
         <span class="inline-flex min-w-0 items-center gap-2">

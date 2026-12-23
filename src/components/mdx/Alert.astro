@@ -1,6 +1,8 @@
 ---
 import { Icon } from "astro-icon/components";
 import type { AlertProps, AlertType } from "@/types/alert";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 
 type Props = AlertProps;
 
@@ -10,20 +12,24 @@ const variants: Record<
   AlertType,
   { icon: string; label: string; textClass: string }
 > = {
-  info: { icon: "lucide:info", label: "Info", textClass: "text-info" },
+  info: {
+    icon: "lucide:info",
+    label: i18n(I18nKey.alertInfo),
+    textClass: "text-info",
+  },
   success: {
     icon: "lucide:circle-check",
-    label: "Success",
+    label: i18n(I18nKey.alertSuccess),
     textClass: "text-success",
   },
   warning: {
     icon: "lucide:alert-triangle",
-    label: "Warning",
+    label: i18n(I18nKey.alertWarning),
     textClass: "text-warning",
   },
   error: {
     icon: "lucide:circle-x",
-    label: "Error",
+    label: i18n(I18nKey.alertError),
     textClass: "text-error",
   },
 };

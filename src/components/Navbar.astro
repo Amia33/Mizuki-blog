@@ -4,6 +4,8 @@ import { navBarConfig, siteConfig } from "@/config";
 import { LinkPresets } from "@/constants/link-presets";
 import { LinkPreset, type NavBarLink } from "@/types/navigation";
 import { isActivePath, url } from "@utils/url-utils";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 import LightDarkSwitch from "./LightDarkSwitch.astro";
 import Search from "./Search.astro";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
@@ -28,7 +30,10 @@ const pathname = Astro.url.pathname;
     </a>
   </div>
 
-  <nav class="navbar-center hidden md:flex" aria-label="Main navigation">
+  <nav
+    class="navbar-center hidden md:flex"
+    aria-label={i18n(I18nKey.mainNavigation)}
+  >
     <ul class="menu menu-horizontal gap-1 px-1">
       {links.map((link) => (
         <li>
@@ -61,7 +66,7 @@ const pathname = Astro.url.pathname;
       id="nav-menu-switch"
       type="button"
       class="btn btn-ghost btn-circle md:hidden"
-      aria-label="Open navigation menu"
+      aria-label={i18n(I18nKey.openNavigationMenu)}
       aria-controls="nav-menu-panel"
       aria-expanded="false"
     >

@@ -3,18 +3,20 @@ import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "@/config";
 import { url } from "@utils/url-utils";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 ---
 
 <div class="card-base p-3" data-pagefind-ignore>
   <a
     href={url("/about")}
-    aria-label="Go to About page"
+    aria-label={i18n(I18nKey.profileAboutLabel)}
     class="group relative mx-auto mb-3 block max-w-48 overflow-hidden rounded-box transition active:scale-95 lg:mx-0 lg:max-w-none"
   >
     <div class="aspect-square w-full">
       <Image
         src={profileConfig.avatar}
-        alt={`Profile image of ${profileConfig.name}`}
+        alt={i18n(I18nKey.profileImageAlt, { name: profileConfig.name })}
         class="media-zoom object-cover"
       />
     </div>

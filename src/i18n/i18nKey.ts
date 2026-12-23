@@ -40,6 +40,28 @@ enum I18nKey {
   footnoteBackLabel = "footnoteBackLabel",
   copyButtonTooltip = "copyButtonTooltip",
   copyButtonCopied = "copyButtonCopied",
+
+  allRightsReserved = "allRightsReserved",
+  sitemap = "sitemap",
+  mainNavigation = "mainNavigation",
+  openNavigationMenu = "openNavigationMenu",
+  toggleTheme = "toggleTheme",
+  tocLabel = "tocLabel",
+  tocContents = "tocContents",
+  postNavigation = "postNavigation",
+  alertInfo = "alertInfo",
+  alertSuccess = "alertSuccess",
+  alertWarning = "alertWarning",
+  alertError = "alertError",
+  coverImageAlt = "coverImageAlt",
+  profileAboutLabel = "profileAboutLabel",
+  profileImageAlt = "profileImageAlt",
+  viewCategoryPosts = "viewCategoryPosts",
+  viewTagPosts = "viewTagPosts",
+  fakeSearchTitle = "fakeSearchTitle",
+  fakeSearchReason = "fakeSearchReason",
+  fakeSearchProductionTitle = "fakeSearchProductionTitle",
+  fakeSearchProductionHint = "fakeSearchProductionHint",
 }
 
 export default I18nKey;

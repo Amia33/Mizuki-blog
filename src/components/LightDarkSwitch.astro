@@ -12,6 +12,7 @@ import { i18n } from "@i18n/translation";
   data-label-light={i18n(I18nKey.lightMode)}
   data-label-dark={i18n(I18nKey.darkMode)}
   data-label-auto={i18n(I18nKey.systemMode)}
+  data-label-toggle={i18n(I18nKey.toggleTheme)}
 >
   <span data-mode-icon="light" class="hidden">
     <Icon name="lucide:sun" class="size-5" />
@@ -57,7 +58,10 @@ import { i18n } from "@i18n/translation";
       dark: button.dataset.labelDark,
       auto: button.dataset.labelAuto,
     };
-    button.setAttribute("aria-label", labels[mode] ?? "Toggle theme");
+    button.setAttribute(
+      "aria-label",
+      labels[mode] ?? button.dataset.labelToggle ?? "",
+    );
     button.querySelectorAll<HTMLElement>("[data-mode-icon]").forEach((icon) => {
       icon.classList.toggle("hidden", icon.dataset.modeIcon !== mode);
     });

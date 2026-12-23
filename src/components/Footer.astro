@@ -1,6 +1,8 @@
 ---
 import { siteConfig } from "@/config";
 import type { ClassNameProps } from "@/types/common";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 
 type Props = ClassNameProps;
 const { class: className } = Astro.props;
@@ -12,7 +14,7 @@ const year = new Date().getFullYear();
   class:list={["mt-8 py-6 text-center text-sm text-base-content/50", className]}
 >
   <p>
-    &copy; {year} {siteConfig.title} All Rights Reserved.
+    &copy; {year} {siteConfig.title} {i18n(I18nKey.allRightsReserved)}
   </p>
   <p class="mt-2 flex justify-center gap-4">
     <a href="/rss.xml" class="hover:text-base-content transition-colors">
@@ -23,7 +25,7 @@ const year = new Date().getFullYear();
       href="/sitemap-index.xml"
       class="hover:text-base-content transition-colors"
     >
-      Sitemap
+      {i18n(I18nKey.sitemap)}
     </a>
     &nbsp;/&nbsp;
     <a

@@ -24,7 +24,7 @@ const isCollapsed = tags.length >= 20;
     {tags.map((tag) => (
       <a
         href={getTagUrl(tag.name)}
-        aria-label={`View all posts with the ${tag.name} tag`}
+        aria-label={i18n(I18nKey.viewTagPosts, { tag: tag.name })}
         class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium transition"
       >
         {tag.name}

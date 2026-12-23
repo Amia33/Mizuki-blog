@@ -83,7 +83,7 @@ const hasCover = Boolean(entry.data.image);
         <PostImage
           src={entry.data.image}
           postSlug={entry.data.slug}
-          alt={`Cover image for ${entry.data.title}`}
+          alt={i18n(I18nKey.coverImageAlt, { title: entry.data.title })}
           class="max-h-112 w-full"
           loading="eager"
         />
@@ -96,7 +96,7 @@ const hasCover = Boolean(entry.data.image);
   </article>
 
   <nav
-    aria-label="Post navigation"
+    aria-label={i18n(I18nKey.postNavigation)}
     class="mt-4 flex flex-col justify-between gap-3 overflow-hidden md:flex-row"
     data-pagefind-ignore
   >

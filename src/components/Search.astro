@@ -4,7 +4,16 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 ---
 
-<div class="relative flex items-center" data-pagefind-ignore>
+<div
+  id="search-root"
+  class="relative flex items-center"
+  data-pagefind-ignore
+  data-untitled={i18n(I18nKey.untitled)}
+  data-fake-search-title={i18n(I18nKey.fakeSearchTitle)}
+  data-fake-search-reason={i18n(I18nKey.fakeSearchReason)}
+  data-fake-production-title={i18n(I18nKey.fakeSearchProductionTitle)}
+  data-fake-production-hint={i18n(I18nKey.fakeSearchProductionHint)}
+>
   <div
     id="search-bar"
     class="search-bar hidden h-10 focus-within:bg-base-300 lg:flex"
@@ -70,21 +79,6 @@ import { i18n } from "@i18n/translation";
     SearchWindow,
   } from "@/types/search";
 
-  const fakeResults: SearchResult[] = [
-    {
-      url: "/",
-      meta: { title: "This Is a Fake Search Result" },
-      excerpt:
-        "Because search cannot work in the <mark>dev</mark> environment.",
-    },
-    {
-      url: "/",
-      meta: { title: "Try a Production Build" },
-      excerpt:
-        "Run <mark>astro build</mark> and then preview to test Pagefind.",
-    },
-  ];
-
   const isDev = import.meta.env.MODE === "development";
   let pagefindPromise: Promise<boolean> | null = null;
 
@@ -116,6 +110,7 @@ import { i18n } from "@i18n/translation";
 
   document.addEventListener("astro:page-load", () => {
     const panel = document.getElementById("search-panel");
+    const searchRoot = document.getElementById("search-root");
     const resultsContainer = document.getElementById("search-results");
     const loadingState = document.getElementById("search-loading");
     const emptyState = document.getElementById("search-empty");
@@ -130,6 +125,18 @@ import { i18n } from "@i18n/translation";
     if (!panel || !resultsContainer) return;
 
     const win = window as SearchWindow;
+    const fakeResults: SearchResult[] = [
+      {
+        url: "/",
+        meta: { title: searchRoot?.dataset.fakeSearchTitle ?? "" },
+        excerpt: searchRoot?.dataset.fakeSearchReason ?? "",
+      },
+      {
+        url: "/",
+        meta: { title: searchRoot?.dataset.fakeProductionTitle ?? "" },
+        excerpt: searchRoot?.dataset.fakeProductionHint ?? "",
+      },
+    ];
     let searchToken = 0;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -156,7 +163,8 @@ import { i18n } from "@i18n/translation";
 
         const title = document.createElement("div");
         title.className = "search-result-title";
-        title.textContent = item.meta?.title || "Untitled";
+        title.textContent =
+          item.meta?.title || searchRoot?.dataset.untitled || "";
         const chevron = document.createElement("span");
         chevron.className = "ml-1 text-primary";
         chevron.textContent = "→";
