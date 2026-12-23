@@ -48,7 +48,7 @@ const { name, id, isCollapsed = false, class: className, style } = Astro.props;
             "[data-widget-content]",
           );
           if (!widget || !content) return;
-          content.classList.remove("max-h-[7.5rem]", "overflow-hidden");
+          content.classList.remove("max-h-30", "overflow-hidden");
           button.closest("[data-widget-expand-wrap]")?.remove();
         });
       });
