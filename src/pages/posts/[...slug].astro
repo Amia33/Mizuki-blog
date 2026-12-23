@@ -17,8 +17,8 @@ export async function getStaticPaths() {
     params: { slug: entry.data.slug },
     props: {
       entry,
-      prev: index + 1 < posts.length ? posts[index + 1] : undefined,
-      next: index > 0 ? posts[index - 1] : undefined,
+      prev: index > 0 ? posts[index - 1] : undefined,
+      next: index + 1 < posts.length ? posts[index + 1] : undefined,
     },
   }));
 }
