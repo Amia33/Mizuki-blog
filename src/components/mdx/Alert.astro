@@ -6,23 +6,40 @@ type Props = AlertProps;
 
 const { type = "info", title, class: className } = Astro.props;
 
-const variants: Record<AlertType, { icon: string; label: string }> = {
-  info: { icon: "lucide:info", label: "Info" },
-  success: { icon: "lucide:circle-check", label: "Success" },
-  warning: { icon: "lucide:alert-triangle", label: "Warning" },
-  error: { icon: "lucide:circle-x", label: "Error" },
+const variants: Record<
+  AlertType,
+  { icon: string; label: string; textClass: string }
+> = {
+  info: { icon: "lucide:info", label: "Info", textClass: "text-info" },
+  success: {
+    icon: "lucide:circle-check",
+    label: "Success",
+    textClass: "text-success",
+  },
+  warning: {
+    icon: "lucide:alert-triangle",
+    label: "Warning",
+    textClass: "text-warning",
+  },
+  error: {
+    icon: "lucide:circle-x",
+    label: "Error",
+    textClass: "text-error",
+  },
 };
 
 const variant = variants[type] ?? variants.info;
 ---
 
-<div
-  class:list={["alert my-4 items-start gap-3", `alert-${type}`, className]}
-  role="note"
->
-  <Icon name={variant.icon} class="size-5 shrink-0" />
+<div class:list={["alert my-4 items-start gap-3", className]} role="note">
+  <Icon
+    name={variant.icon}
+    class:list={["size-5 shrink-0", variant.textClass]}
+  />
   <div class="min-w-0">
-    <div class="font-bold">{title ?? variant.label}</div>
+    <div class:list={["font-bold", variant.textClass]}>
+      {title ?? variant.label}
+    </div>
     <div class="text-sm [&>p]:my-1">
       <slot />
     </div>
