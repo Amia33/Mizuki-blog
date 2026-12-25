@@ -1,0 +1,46 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  title?: string;
+  type?:
+    | "primary"
+    | "secondary"
+    | "accent"
+    | "neutral"
+    | "info"
+    | "success"
+    | "warning"
+    | "error";
+  icon?: string;
+  class?: string;
+}
+
+const { title, type = "primary", icon, class: className } = Astro.props;
+const markerClasses: Record<string, string> = {
+  primary: "bg-primary text-primary-content",
+  secondary: "bg-secondary text-secondary-content",
+  accent: "bg-accent text-accent-content",
+  neutral: "bg-neutral text-neutral-content",
+  info: "bg-info text-info-content",
+  success: "bg-success text-success-content",
+  warning: "bg-warning text-warning-content",
+  error: "bg-error text-error-content",
+};
+---
+
+<li class:list={["mdx-step", className]}>
+  <span class:list={["mdx-step-marker", markerClasses[type]]}>
+    {icon ? (
+      <Icon name={icon} class="size-4" />
+    ) : (
+      <span class="mdx-step-number" aria-hidden="true" />
+    )}
+  </span>
+  <div class="min-w-0 flex-1">
+    {title && <div class="mb-1 font-bold">{title}</div>}
+    <div class="markdown-content">
+      <slot />
+    </div>
+  </div>
+</li>

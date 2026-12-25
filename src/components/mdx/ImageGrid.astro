@@ -1,0 +1,20 @@
+---
+import Gallery from "../Gallery.astro";
+import type { GalleryImages } from "@/types/gallery";
+
+interface Props {
+  images: GalleryImages;
+  class?: string;
+  galleryId?: string;
+}
+
+const { images, class: className, galleryId } = Astro.props;
+const gridClass = ["image-grid", className].filter(Boolean).join(" ");
+---
+
+<Gallery
+  images={images}
+  layout="grid"
+  class={gridClass}
+  galleryId={galleryId}
+/>

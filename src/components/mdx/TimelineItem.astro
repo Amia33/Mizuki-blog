@@ -1,0 +1,46 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  date?: string;
+  title?: string;
+  type?:
+    | "primary"
+    | "secondary"
+    | "accent"
+    | "neutral"
+    | "info"
+    | "success"
+    | "warning"
+    | "error";
+  icon?: string;
+  class?: string;
+}
+
+const { date, title, type = "primary", icon, class: className } = Astro.props;
+const markerClasses: Record<string, string> = {
+  primary: "bg-primary text-primary-content",
+  secondary: "bg-secondary text-secondary-content",
+  accent: "bg-accent text-accent-content",
+  neutral: "bg-neutral text-neutral-content",
+  info: "bg-info text-info-content",
+  success: "bg-success text-success-content",
+  warning: "bg-warning text-warning-content",
+  error: "bg-error text-error-content",
+};
+---
+
+<li class:list={["mdx-timeline-item", className]}>
+  <span class:list={["mdx-timeline-marker", markerClasses[type]]}>
+    {icon && <Icon name={icon} class="size-3.5" />}
+  </span>
+  <div class="min-w-0 flex-1">
+    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      {title && <div class="font-bold">{title}</div>}
+      {date && <time class="text-xs text-base-content/50">{date}</time>}
+    </div>
+    <div class="markdown-content mt-1">
+      <slot />
+    </div>
+  </div>
+</li>

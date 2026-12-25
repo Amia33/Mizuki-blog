@@ -1,0 +1,20 @@
+---
+interface Props {
+  type?:
+    | "primary"
+    | "secondary"
+    | "accent"
+    | "neutral"
+    | "info"
+    | "success"
+    | "warning"
+    | "error";
+  class?: string;
+}
+
+const { type = "primary", class: className } = Astro.props;
+---
+
+<span class:list={["badge", `badge-${type}`, className]}>
+  <slot />
+</span>
