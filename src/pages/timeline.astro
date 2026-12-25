@@ -1,0 +1,229 @@
+---
+import { Icon } from "astro-icon/components";
+import TimelineItem from "@components/timeline/TimelineItem.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { timelineConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getYearInSiteTimezone } from "@utils/date-utils";
+import { getTimelineEntries } from "@utils/timeline-utils";
+
+const entries = await getTimelineEntries();
+const years = Array.from(
+  new Set(entries.map((entry) => getYearInSiteTimezone(entry.data.published))),
+).sort((a, b) => b - a);
+const title = timelineConfig.title || i18n(I18nKey.timeline);
+const description = timelineConfig.description || "";
+const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
+---
+
+<MainGridLayout title={title} description={description || title}>
+  <div class="flex flex-col gap-4">
+    <header class="card-base p-6 md:p-8">
+      <div class="flex items-center gap-3">
+        <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
+          <Icon name="lucide:radio-tower" class="size-6" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold md:text-3xl">{title}</h1>
+          {description && (
+            <p class="mt-1 text-sm text-base-content/60">{description}</p>
+          )}
+        </div>
+      </div>
+
+      {entries.length > 0 && (
+        <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label class="input input-bordered flex flex-1 items-center gap-2">
+            <Icon name="lucide:search" class="size-4 text-base-content/45" />
+            <input
+              id="timeline-search"
+              type="search"
+              placeholder={i18n(I18nKey.timelineSearch)}
+              aria-label={i18n(I18nKey.timelineSearch)}
+              class="grow"
+              autocomplete="off"
+            />
+          </label>
+          <label class="select select-bordered w-full sm:w-40">
+            <span class="sr-only">{i18n(I18nKey.year)}</span>
+            <select id="timeline-year" aria-label={i18n(I18nKey.year)}>
+              <option value="all">{i18n(I18nKey.timelineAllYears)}</option>
+              {years.map((year) => (
+                <option value={String(year)}>{year}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+    </header>
+
+    {entries.length > 0 ? (
+      <div
+        id="timeline-list"
+        class="flex flex-col gap-4"
+        data-items-per-page={itemsPerPage}
+        data-page-template={i18n(I18nKey.pageOf)}
+      >
+        {entries.map((entry) => (
+          <TimelineItem entry={entry} />
+        ))}
+      </div>
+    ) : (
+      <p class="card-base p-8 text-center text-base-content/60">
+        {i18n(I18nKey.timelineEmpty)}
+      </p>
+    )}
+
+    <p
+      id="timeline-no-results"
+      class="card-base hidden p-8 text-center text-base-content/60"
+    >
+      {i18n(I18nKey.timelineNoResults)}
+    </p>
+
+    <div
+      id="timeline-pagination"
+      class="hidden items-center justify-center gap-3"
+      data-timeline-pagination
+    >
+      <button
+        id="timeline-prev"
+        type="button"
+        class="btn btn-ghost btn-sm btn-circle"
+        aria-label={i18n(I18nKey.previous)}
+        title={i18n(I18nKey.previous)}
+      >
+        <Icon name="lucide:chevron-left" class="size-4" />
+      </button>
+      <span
+        id="timeline-page-info"
+        class="text-sm text-base-content/60 tabular-nums"
+      ></span>
+      <button
+        id="timeline-next"
+        type="button"
+        class="btn btn-ghost btn-sm btn-circle"
+        aria-label={i18n(I18nKey.next)}
+        title={i18n(I18nKey.next)}
+      >
+        <Icon name="lucide:chevron-right" class="size-4" />
+      </button>
+    </div>
+  </div>
+</MainGridLayout>
+
+<script>
+  function initTimeline() {
+    const list = document.getElementById("timeline-list");
+    if (!list || list.dataset.bound === "true") return;
+    list.dataset.bound = "true";
+
+    const items = Array.from(
+      list.querySelectorAll<HTMLElement>("[data-timeline-entry]"),
+    );
+    if (items.length === 0) return;
+
+    const search = document.getElementById(
+      "timeline-search",
+    ) as HTMLInputElement | null;
+    const yearSelect = document.getElementById(
+      "timeline-year",
+    ) as HTMLSelectElement | null;
+    const prevButton = document.getElementById(
+      "timeline-prev",
+    ) as HTMLButtonElement | null;
+    const nextButton = document.getElementById(
+      "timeline-next",
+    ) as HTMLButtonElement | null;
+    const pageInfo = document.getElementById("timeline-page-info");
+    const pagination = document.getElementById("timeline-pagination");
+    const noResults = document.getElementById("timeline-no-results");
+
+    const pageSize = Math.max(1, Number(list.dataset.itemsPerPage ?? 20));
+    const pageTemplate = list.dataset.pageTemplate ?? "{current} / {total}";
+    let currentPage = Number(
+      new URL(window.location.href).searchParams.get("page"),
+    );
+    if (!Number.isFinite(currentPage) || currentPage < 1) currentPage = 1;
+
+    const hash = decodeURIComponent(window.location.hash.slice(1));
+    if (hash) {
+      const index = items.findIndex((item) => item.id === hash);
+      if (index >= 0) currentPage = Math.floor(index / pageSize) + 1;
+    }
+
+    let filtered = items;
+
+    function updateUrl() {
+      const current = new URL(window.location.href);
+      if (currentPage > 1) {
+        current.searchParams.set("page", String(currentPage));
+      } else {
+        current.searchParams.delete("page");
+      }
+      window.history.replaceState(window.history.state, "", current);
+    }
+
+    function applyFilters(resetPage: boolean) {
+      const query = search?.value.trim().toLowerCase() ?? "";
+      const year = yearSelect?.value ?? "all";
+
+      filtered = items.filter((item) => {
+        const matchesYear = year === "all" || item.dataset.year === year;
+        const matchesSearch =
+          !query || (item.dataset.searchText ?? "").includes(query);
+        return matchesYear && matchesSearch;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (resetPage) currentPage = 1;
+      currentPage = Math.min(currentPage, totalPages);
+
+      const visibleSet = new Set(
+        filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+      );
+      for (const item of items) {
+        item.classList.toggle("hidden", !visibleSet.has(item));
+      }
+
+      noResults?.classList.toggle(
+        "hidden",
+        filtered.length > 0 || (query === "" && year === "all"),
+      );
+
+      if (pagination) {
+        pagination.classList.toggle("hidden", totalPages <= 1);
+        pagination.classList.toggle("flex", totalPages > 1);
+      }
+      if (pageInfo) {
+        pageInfo.textContent = pageTemplate
+          .replaceAll("{current}", String(currentPage))
+          .replaceAll("{total}", String(totalPages));
+      }
+      if (prevButton) prevButton.disabled = currentPage <= 1;
+      if (nextButton) nextButton.disabled = currentPage >= totalPages;
+      updateUrl();
+    }
+
+    search?.addEventListener("input", () => applyFilters(true));
+    yearSelect?.addEventListener("change", () => applyFilters(true));
+    prevButton?.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        applyFilters(false);
+      }
+    });
+    nextButton?.addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (currentPage < totalPages) {
+        currentPage += 1;
+        applyFilters(false);
+      }
+    });
+
+    applyFilters(false);
+  }
+
+  document.addEventListener("astro:page-load", initTimeline);
+</script>

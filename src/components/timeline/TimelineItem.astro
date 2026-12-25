@@ -1,0 +1,82 @@
+---
+import { render } from "astro:content";
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import { profileConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { TimelineEntry } from "@/types/content";
+import { formatDateTime, getYearInSiteTimezone } from "@utils/date-utils";
+import { timelineAnchor, timelineSearchText } from "@utils/timeline-utils";
+import { url } from "@utils/url-utils";
+
+interface Props {
+  entry: TimelineEntry;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const anchor = timelineAnchor(entry.data.slug);
+const year = getYearInSiteTimezone(entry.data.published);
+const searchText = timelineSearchText(entry);
+const location = entry.data.location.trim();
+const profileUrl = url("/about");
+---
+
+<article
+  id={anchor}
+  class="card-base p-5 md:p-6"
+  data-timeline-entry
+  data-year={year}
+  data-search-text={searchText}
+>
+  <header class="flex items-start gap-3">
+    <a
+      href={profileUrl}
+      aria-label={i18n(I18nKey.profileAboutLabel)}
+      class="relative block size-10 shrink-0 overflow-hidden rounded-full"
+    >
+      <Image
+        src={profileConfig.avatar}
+        alt={i18n(I18nKey.profileImageAlt, { name: profileConfig.name })}
+        class="h-full w-full object-cover"
+        loading="lazy"
+      />
+    </a>
+    <div class="min-w-0 flex-1">
+      <a href={profileUrl} class="font-bold transition hover:text-primary">
+        {profileConfig.name}
+      </a>
+      <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/50">
+        <time datetime={entry.data.published.toISOString()}>
+          {formatDateTime(entry.data.published)}
+        </time>
+        {location && (
+          <span class="inline-flex items-center gap-1">
+            <Icon name="lucide:map-pin" class="size-3.5" />
+            <span>{location}</span>
+          </span>
+        )}
+        {entry.data.pinned && (
+          <span class="badge badge-primary badge-sm gap-1">
+            <Icon name="lucide:pin" class="size-3" />
+            {i18n(I18nKey.pinned)}
+          </span>
+        )}
+      </div>
+    </div>
+    <a
+      href={`#${anchor}`}
+      class="btn btn-ghost btn-xs btn-circle shrink-0"
+      aria-label={i18n(I18nKey.timelinePermalink)}
+      title={i18n(I18nKey.timelinePermalink)}
+      data-pagefind-ignore
+    >
+      <Icon name="lucide:link" class="size-4" />
+    </a>
+  </header>
+
+  <div class="markdown-content mt-4">
+    <Content />
+  </div>
+</article>

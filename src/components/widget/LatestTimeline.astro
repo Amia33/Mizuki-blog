@@ -1,0 +1,60 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDate } from "@utils/date-utils";
+import {
+  getTimelineEntries,
+  timelineAnchor,
+  timelinePlainText,
+} from "@utils/timeline-utils";
+import { url } from "@utils/url-utils";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+const limit = Math.max(
+  1,
+  Math.floor(widgetConfig?.specificConfig?.latestTimeline?.limit ?? 3),
+);
+const entries = await getTimelineEntries();
+const items = entries.slice(0, limit);
+---
+
+{items.length > 0 && (
+  <WidgetLayout
+    name={i18n(I18nKey.latestTimeline)}
+    id="latest-timeline"
+    showTitle={widgetConfig?.showTitle !== false}
+    class={className}
+    style={style}
+  >
+    <div class="flex flex-col gap-2">
+      {items.map((entry) => {
+        const text = timelinePlainText(entry);
+        const excerpt = text.length > 90 ? `${text.slice(0, 90)}…` : text;
+        return (
+          <a
+            href={`${url("/timeline")}#${timelineAnchor(entry.data.slug)}`}
+            class="row-link flex flex-col gap-1 rounded-lg px-3 py-2"
+          >
+            <span class="line-clamp-2 text-sm">{excerpt}</span>
+            <time
+              datetime={entry.data.published.toISOString()}
+              class="text-xs text-base-content/45"
+            >
+              {formatDate(entry.data.published)}
+            </time>
+          </a>
+        );
+      })}
+      <a
+        href={url("/timeline")}
+        class="text-primary hover:bg-base-200 inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition"
+      >
+        {i18n(I18nKey.more)}
+      </a>
+    </div>
+  </WidgetLayout>
+)}
