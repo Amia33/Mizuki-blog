@@ -227,6 +227,9 @@ importers:
       astro-icon:
         specifier: ^1.2.0
         version: 1.2.0
+      cally:
+        specifier: ^0.10.1
+        version: 0.10.1
       cf:
         specifier: ^1.4.0
         version: 1.4.0(@types/node@26.6.12)
@@ -1913,6 +1916,9 @@ packages:
       '@astrojs/markdown-remark':
         optional: true
 
+  atomico@1.79.2:
+    resolution: {integrity: sha512-mshhLRMeIltNYbnQnqgnrvJ/uDa8XDfTQcjw3ymOygQqwHIQ4Sp0LcNYMCbACkV3DtV+eDXb9szwU4qMUuGwYQ==}
+
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
     engines: {node: '>= 0.4'}
@@ -1936,6 +1942,9 @@ packages:
 
   cacheable@2.6.0:
     resolution: {integrity: sha512-VluBvpFvZJHlgdtHed9KbiYojHJowXnGMeA2ynHZ5YtFHNx5upeqnwuw3U0C3IWRbjjolaRxC+l18zr96ei3KA==}
+
+  cally@0.10.1:
+    resolution: {integrity: sha512-zBz8ygOnVpkkuaGq0RKa4/j8ZAkrePonivLhuXmm7Qu9bbK2+MXJCGeZX7rlUDWPnd+5GDyoudwjE5uQz/meaA==}
 
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
@@ -4710,6 +4719,8 @@ snapshots:
       - uploadthing
       - yaml
 
+  atomico@1.79.2: {}
+
   axobject-query@4.1.0: {}
 
   bail@2.0.2: {}
@@ -4731,6 +4742,10 @@ snapshots:
       hookified: 3.3.1
       keyv: 5.6.0
       qified: 0.13.4
+
+  cally@0.10.1:
+    dependencies:
+      atomico: 1.79.2
 
   ccount@2.0.1: {}
 
