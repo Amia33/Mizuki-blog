@@ -16,18 +16,25 @@ const year = new Date().getFullYear();
   <p>
     &copy; {year} {siteConfig.title} {i18n(I18nKey.allRightsReserved)}
   </p>
-  <p class="mt-2 flex justify-center gap-4">
+  <nav
+    aria-label={i18n(I18nKey.footerNavigation)}
+    class="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+  >
     <a href="/rss.xml" class="hover:text-base-content transition-colors">
       RSS
     </a>
-    &nbsp;/&nbsp;
+    <span aria-hidden="true" class="text-base-content/25">
+      /
+    </span>
     <a
       href="/sitemap-index.xml"
       class="hover:text-base-content transition-colors"
     >
       {i18n(I18nKey.sitemap)}
     </a>
-    &nbsp;/&nbsp;
+    <span aria-hidden="true" class="text-base-content/25">
+      /
+    </span>
     <a
       href="https://astro.build"
       class="hover:text-base-content transition-colors"
@@ -36,5 +43,5 @@ const year = new Date().getFullYear();
     >
       Astro
     </a>
-  </p>
+  </nav>
 </footer>
