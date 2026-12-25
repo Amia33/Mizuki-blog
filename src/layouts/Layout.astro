@@ -15,7 +15,7 @@ const {
 ---
 
 <!doctype html>
-<html lang={siteConfig.lang.replace("_", "-")}>
+<html lang={siteConfig.lang}>
   <head>
     <BaseHead
       title={title}
@@ -40,6 +40,61 @@ const {
           { duration: 220, easing: "ease-out" },
         );
       });
+
+      function initPostImageLoading() {
+        document
+          .querySelectorAll<HTMLElement>(".post-image-loading")
+          .forEach((wrapper) => {
+            if (wrapper.dataset.bound === "true") return;
+            wrapper.dataset.bound = "true";
+            const image = wrapper.querySelector("img");
+            if (!image) {
+              wrapper.dataset.loaded = "true";
+              return;
+            }
+            const markLoaded = () => {
+              wrapper.dataset.loaded = "true";
+            };
+            if (image.complete) {
+              markLoaded();
+            } else {
+              image.addEventListener("load", markLoaded, { once: true });
+              image.addEventListener("error", markLoaded, { once: true });
+            }
+          });
+      }
+
+      function initProtectedEmails() {
+        document
+          .querySelectorAll<HTMLAnchorElement>("a[data-encoded-email]")
+          .forEach((link) => {
+            if (link.dataset.bound === "true") return;
+            link.dataset.bound = "true";
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              const encoded =
+                link.dataset.encodedEmail ??
+                link.getAttribute("data-encoded-email") ??
+                link.getAttribute("dataEncodedEmail");
+              if (!encoded) return;
+              try {
+                const email = atob(encoded);
+                window.location.href = `mailto:${email}`;
+              } catch {
+                /* ignore */
+              }
+            });
+          });
+      }
+
+      document.addEventListener("astro:page-load", () => {
+        initPostImageLoading();
+        initProtectedEmails();
+      });
+      if (document.readyState !== "loading") {
+        initPostImageLoading();
+        initProtectedEmails();
+      }
     </script>
   </body>
 </html>
