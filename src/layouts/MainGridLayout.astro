@@ -1,6 +1,5 @@
 ---
 import { Image } from "astro:assets";
-import { Icon } from "astro-icon/components";
 import BackToTop from "@components/BackToTop.astro";
 import BannerHomeText from "@components/BannerHomeText.astro";
 import BannerWaves from "@components/BannerWaves.astro";
@@ -34,7 +33,6 @@ const contentTopClass = bannerEnabled
     ? "pt-[calc(65vh_-_3.5rem)]"
     : "pt-[calc(35vh_-_3.5rem)]"
   : "pt-[5.5rem]";
-const creditUrl = siteConfig.banner.credit.url;
 
 const tocVisible = siteConfig.toc.enable && headings.length > 0;
 const sidebarState = getSidebarState(sidebarConfig, isPostPage, tocVisible);
@@ -68,7 +66,8 @@ const gridClass =
           style={`object-position: ${siteConfig.banner.position}`}
           loading={isHome ? "eager" : "lazy"}
         />
-        <div class="pointer-events-none absolute inset-0 z-2 bg-linear-to-b from-base-100/10 via-transparent to-base-100/70" />
+        <div class="pointer-events-none absolute inset-0 z-2 bg-black/20" />
+        <div class="pointer-events-none absolute inset-0 z-2 bg-linear-to-b from-transparent via-transparent to-base-100/70" />
         {siteConfig.banner.waves !== false && <BannerWaves />}
         {isHome && <BannerHomeText />}
         {bannerTitle && (
@@ -81,28 +80,6 @@ const gridClass =
             </p>
           </div>
         )}
-        {siteConfig.banner.credit.enable &&
-          (creditUrl ? (
-            <a
-              href={creditUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-pagefind-ignore
-              class="banner-credit banner-credit-link group z-20"
-            >
-              <Icon name="lucide:copyright" class="size-3.5" />
-              {siteConfig.banner.credit.text}
-              <Icon
-                name="lucide:external-link"
-                class="absolute top-1/2 right-2.5 size-3 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100"
-              />
-            </a>
-          ) : (
-            <div data-pagefind-ignore class="banner-credit z-20">
-              <Icon name="lucide:copyright" class="size-3.5" />
-              {siteConfig.banner.credit.text}
-            </div>
-          ))}
       </div>
     )}
 

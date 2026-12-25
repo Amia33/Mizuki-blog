@@ -14,6 +14,7 @@ export type CalendarWidgetConfig = {
 };
 
 export type SiteInfoWidgetConfig = {
+  buildPlatform?: string;
   unknownBuildPlatform?: string;
 };
 

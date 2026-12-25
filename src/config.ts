@@ -23,11 +23,6 @@ export const siteConfig: SiteConfig = {
     src: banner,
     position: "center",
     waves: true,
-    credit: {
-      enable: true,
-      text: "포포포",
-      url: "https://x.com/xp0p0p0x",
-    },
   },
   toc: {
     enable: true,
@@ -129,7 +124,7 @@ export const sidebarConfig: SidebarLayoutConfig = {
       enable: true,
       position: "top",
       showOnPostPage: false,
-      specificConfig: { siteInfo: {} },
+      specificConfig: { siteInfo: { buildPlatform: "Cloudflare Workers" } },
     },
   ],
   mobileBottomComponents: [
@@ -149,19 +144,18 @@ export const sidebarConfig: SidebarLayoutConfig = {
     },
     { type: "latestTimeline", enable: true, showOnPostPage: true },
     { type: "stats", enable: true, showOnPostPage: true },
-    { type: "siteInfo", enable: true, showOnPostPage: true },
+    {
+      type: "siteInfo",
+      enable: true,
+      showOnPostPage: true,
+      specificConfig: { siteInfo: { buildPlatform: "Cloudflare Workers" } },
+    },
   ],
 };
 
 export const announcementConfig: AnnouncementConfig = {
   title: "",
   closable: true,
-  link: {
-    enable: true,
-    text: "Learn more",
-    url: "/about",
-    external: false,
-  },
 };
 
 export const timelineConfig: TimelineConfig = {

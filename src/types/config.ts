@@ -2,17 +2,10 @@ import type { ImageMetadata } from "astro";
 
 export type SiteLang = "en-US" | "zh-TW" | "ja-JP";
 
-export type BannerCreditConfig = {
-  enable: boolean;
-  text: string;
-  url?: string;
-};
-
 export type BannerConfig = {
   enable: boolean;
   src: ImageMetadata;
   position: "top" | "center" | "bottom";
-  credit: BannerCreditConfig;
   waves?: boolean;
 };
 

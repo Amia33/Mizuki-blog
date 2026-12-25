@@ -6,7 +6,6 @@ import { announcementConfig } from "@/config";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { formatDateTime } from "@utils/date-utils";
-import { url } from "@utils/url-utils";
 import type { WidgetComponentProps } from "@/types/component";
 import WidgetLayout from "./WidgetLayout.astro";
 
@@ -30,8 +29,6 @@ const hasPublished = published instanceof Date;
 const hasUpdated = updated instanceof Date;
 
 const title = announcementConfig.title || i18n(I18nKey.announcement);
-const link = announcementConfig.link;
-const linkText = link?.text || i18n(I18nKey.announcementLearnMore);
 ---
 
 <WidgetLayout
@@ -67,20 +64,8 @@ const linkText = link?.text || i18n(I18nKey.announcementLearnMore);
       </div>
     )}
 
-    <div class="mt-3 flex items-center justify-between gap-3">
-      <div>
-        {link?.enable && link.url && (
-          <a
-            href={link.external ? link.url : url(link.url)}
-            target={link.external ? "_blank" : undefined}
-            rel={link.external ? "noopener noreferrer" : undefined}
-            class="btn btn-primary btn-xs"
-          >
-            {linkText}
-          </a>
-        )}
-      </div>
-      {announcementConfig.closable && (
+    {announcementConfig.closable && (
+      <div class="mt-3 flex justify-end">
         <button
           type="button"
           data-announcement-close
@@ -89,8 +74,8 @@ const linkText = link?.text || i18n(I18nKey.announcementLearnMore);
         >
           <Icon name="lucide:x" class="size-4" />
         </button>
-      )}
-    </div>
+      </div>
+    )}
   </div>
 </WidgetLayout>
 

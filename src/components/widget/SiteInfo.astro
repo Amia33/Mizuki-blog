@@ -38,13 +38,21 @@ const systemInfo = `${platformMap[process.platform] ?? process.platform} / ${arc
 const buildTime = formatDateTime(new Date());
 const siteDomain =
   Astro.site?.hostname ?? new URL(Astro.url.origin).hostname ?? "unknown";
+const configuredBuildPlatform =
+  widgetConfig?.specificConfig?.siteInfo?.buildPlatform;
 const unknownBuildPlatform =
   widgetConfig?.specificConfig?.siteInfo?.unknownBuildPlatform ?? "Unknown CI";
 
 function detectBuildPlatform(): string {
+  if (configuredBuildPlatform) return configuredBuildPlatform;
   if (import.meta.env.DEV) return "Local development";
+  if (
+    process.env.WORKERS_CI ||
+    process.env.CF_WORKERS ||
+    process.env.CF_WORKERS_CI
+  )
+    return "Cloudflare Workers";
   if (process.env.CF_PAGES) return "Cloudflare Pages";
-  if (process.env.CF_WORKERS) return "Cloudflare Workers";
   if (process.env.GITHUB_ACTIONS) return "GitHub Actions";
   if (process.env.VERCEL) return "Vercel";
   if (process.env.NETLIFY) return "Netlify";
