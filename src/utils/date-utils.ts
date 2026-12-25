@@ -1,18 +1,25 @@
+import { siteConfig } from "@/config";
 import type { SiteLang } from "@/types/config";
 import type { DateFormatPreset } from "@/types/date";
 
+export const TIMEZONE_BY_LANG: Record<SiteLang, string> = {
+  "en-US": "UTC",
+  "zh-TW": "Asia/Taipei",
+  "ja-JP": "Asia/Tokyo",
+};
+
 const localePresets: Record<SiteLang, string> = {
-  en: "en-US",
-  zh_TW: "zh-TW",
-  ja_JP: "ja-JP",
+  "en-US": "en-US",
+  "zh-TW": "zh-TW",
+  "ja-JP": "ja-JP",
 };
 
 const dateFormatPresets: Record<SiteLang, DateFormatPreset> = {
-  en: {
+  "en-US": {
     locale: "en-US",
     options: { year: "numeric", month: "long", day: "numeric" },
   },
-  zh_TW: {
+  "zh-TW": {
     locale: "zh-TW-u-ca-roc",
     options: {
       era: "long",
@@ -21,7 +28,7 @@ const dateFormatPresets: Record<SiteLang, DateFormatPreset> = {
       day: "numeric",
     },
   },
-  ja_JP: {
+  "ja-JP": {
     locale: "ja-JP-u-ca-japanese",
     options: {
       era: "long",
@@ -36,20 +43,77 @@ export function getLocale(lang: SiteLang): string {
   return localePresets[lang] ?? "en-US";
 }
 
-export function formatDate(date: Date, lang: SiteLang): string {
+export function getSiteTimezone(lang: SiteLang = siteConfig.lang): string {
+  return TIMEZONE_BY_LANG[lang] ?? "UTC";
+}
+
+export function formatDate(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): string {
   const preset = dateFormatPresets[lang];
-  return new Intl.DateTimeFormat(preset.locale, preset.options).format(date);
+  return new Intl.DateTimeFormat(preset.locale, {
+    ...preset.options,
+    timeZone: getSiteTimezone(lang),
+  }).format(date);
 }
 
-export function formatDateToYYYYMMDD(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+function formatParts(
+  date: Date,
+  options: Intl.DateTimeFormatOptions,
+  lang: SiteLang = siteConfig.lang,
+): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    ...options,
+    timeZone: getSiteTimezone(lang),
+  }).formatToParts(date);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
-export function formatMonthDay(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${month}-${day}`;
+export function formatDateToYYYYMMDD(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): string {
+  return formatParts(
+    date,
+    { year: "numeric", month: "2-digit", day: "2-digit" },
+    lang,
+  );
+}
+
+export function formatMonthDay(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): string {
+  return formatParts(date, { month: "2-digit", day: "2-digit" }, lang);
+}
+
+export function formatDateTime(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): string {
+  return new Intl.DateTimeFormat(localePresets[lang] ?? "en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone: getSiteTimezone(lang),
+  }).format(date);
+}
+
+export function getYearInSiteTimezone(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    timeZone: getSiteTimezone(lang),
+  }).formatToParts(date);
+  return Number(parts.find((part) => part.type === "year")?.value ?? "0");
 }

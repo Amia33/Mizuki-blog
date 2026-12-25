@@ -1,22 +1,16 @@
 import { siteConfig } from "@/config";
 import type { I18nVars, Translation } from "@/types/i18n";
 import type I18nKey from "./i18nKey";
-import { en } from "./languages/en";
-import { ja_JP } from "./languages/ja_JP";
-import { zh_TW } from "./languages/zh_TW";
+import { enUS } from "./languages/en-US";
+import { jaJP } from "./languages/ja-JP";
+import { zhTW } from "./languages/zh-TW";
 
-const defaultTranslation = en;
+const defaultTranslation = enUS;
 
 const map: Record<string, Translation> = {
-  en: en,
-  en_us: en,
-  en_gb: en,
-  zh_tw: zh_TW,
-  "zh-tw": zh_TW,
-  zh_tw_pro: zh_TW,
-  ja_jp: ja_JP,
-  "ja-jp": ja_JP,
-  ja: ja_JP,
+  "en-us": enUS,
+  "zh-tw": zhTW,
+  "ja-jp": jaJP,
 };
 
 export function getTranslation(lang: string): Translation {
@@ -24,7 +18,7 @@ export function getTranslation(lang: string): Translation {
 }
 
 export function i18n(key: I18nKey, vars?: I18nVars): string {
-  const lang = siteConfig.lang || "en";
+  const lang = siteConfig.lang;
   let text = getTranslation(lang)[key] ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {

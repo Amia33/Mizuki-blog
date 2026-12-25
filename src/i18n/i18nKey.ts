@@ -6,6 +6,7 @@ enum I18nKey {
   searching = "searching",
 
   tags = "tags",
+  allTags = "allTags",
   categories = "categories",
   recentPosts = "recentPosts",
 
@@ -13,6 +14,7 @@ enum I18nKey {
   uncategorized = "uncategorized",
   noTags = "noTags",
   noDescription = "noDescription",
+  noData = "noData",
 
   wordCount = "wordCount",
   wordsCount = "wordsCount",
@@ -62,6 +64,75 @@ enum I18nKey {
   fakeSearchReason = "fakeSearchReason",
   fakeSearchProductionTitle = "fakeSearchProductionTitle",
   fakeSearchProductionHint = "fakeSearchProductionHint",
+
+  series = "series",
+  allSeries = "allSeries",
+  noSeries = "noSeries",
+  seriesPartOf = "seriesPartOf",
+  seriesPart = "seriesPart",
+  seriesThisArticle = "seriesThisArticle",
+
+  timeline = "timeline",
+  timelineSearch = "timelineSearch",
+  timelineAllYears = "timelineAllYears",
+  timelineEmpty = "timelineEmpty",
+  timelineNoResults = "timelineNoResults",
+  timelinePermalink = "timelinePermalink",
+  pinned = "pinned",
+  location = "location",
+  latestTimeline = "latestTimeline",
+
+  gallery = "gallery",
+  galleryDescription = "galleryDescription",
+  gallerySearchAlbums = "gallerySearchAlbums",
+  galleryPhotos = "galleryPhotos",
+  galleryEmpty = "galleryEmpty",
+  galleryNoPhotos = "galleryNoPhotos",
+  galleryEnterAlbum = "galleryEnterAlbum",
+  galleryBackToAlbums = "galleryBackToAlbums",
+
+  notFound = "notFound",
+  notFoundTitle = "notFoundTitle",
+  notFoundDescription = "notFoundDescription",
+  backToHome = "backToHome",
+  notFoundImageAlt = "notFoundImageAlt",
+
+  lastModifiedPrefix = "lastModifiedPrefix",
+  lastModifiedDaysAgo = "lastModifiedDaysAgo",
+  lastModifiedOutdated = "lastModifiedOutdated",
+
+  announcement = "announcement",
+  announcementClose = "announcementClose",
+  announcementPublished = "announcementPublished",
+  announcementUpdated = "announcementUpdated",
+  announcementLearnMore = "announcementLearnMore",
+
+  calendar = "calendar",
+  calendarHeatmapWeek = "calendarHeatmapWeek",
+  year = "year",
+  today = "today",
+
+  siteStats = "siteStats",
+  siteStatsPostCount = "siteStatsPostCount",
+  siteStatsCategoryCount = "siteStatsCategoryCount",
+  siteStatsTagCount = "siteStatsTagCount",
+  siteStatsTotalWords = "siteStatsTotalWords",
+  siteStatsRunningDays = "siteStatsRunningDays",
+  siteStatsLastUpdate = "siteStatsLastUpdate",
+  siteStatsDays = "siteStatsDays",
+  siteStatsDaysAgo = "siteStatsDaysAgo",
+
+  siteInfo = "siteInfo",
+  siteInfoBuildPlatform = "siteInfoBuildPlatform",
+  siteInfoBlogVersion = "siteInfoBlogVersion",
+  siteInfoDomain = "siteInfoDomain",
+  siteInfoAstroVersion = "siteInfoAstroVersion",
+  siteInfoNodeVersion = "siteInfoNodeVersion",
+  siteInfoPnpmVersion = "siteInfoPnpmVersion",
+  siteInfoBuildTime = "siteInfoBuildTime",
+  siteInfoSystem = "siteInfoSystem",
+  siteInfoExpand = "siteInfoExpand",
+  siteInfoCollapse = "siteInfoCollapse",
 }
 
 export default I18nKey;

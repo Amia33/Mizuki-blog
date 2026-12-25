@@ -1,6 +1,6 @@
 import type { ImageMetadata } from "astro";
 
-export type SiteLang = "en" | "zh_TW" | "ja_JP";
+export type SiteLang = "en-US" | "zh-TW" | "ja-JP";
 
 export type BannerCreditConfig = {
   enable: boolean;
@@ -13,11 +13,22 @@ export type BannerConfig = {
   src: ImageMetadata;
   position: "top" | "center" | "bottom";
   credit: BannerCreditConfig;
+  waves?: boolean;
 };
 
 export type TocConfig = {
   enable: boolean;
   depth: 1 | 2 | 3;
+};
+
+export type PostConfig = {
+  showLastModified: boolean;
+  outdatedThresholdDays: number;
+};
+
+export type AnalyticsConfig = {
+  googleAnalyticsId?: string;
+  cloudflareAnalyticsToken?: string;
 };
 
 export type SiteConfig = {
@@ -28,6 +39,10 @@ export type SiteConfig = {
   pageSize: number;
   banner: BannerConfig;
   toc: TocConfig;
+  post: PostConfig;
+  categoryBar: boolean;
+  siteStartDate: string;
+  analytics: AnalyticsConfig;
 };
 
 export type ProfileConfig = {
