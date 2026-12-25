@@ -38,4 +38,178 @@
   .banner-credit-link {
     @apply transition hover:bg-black/70 hover:pr-7;
   }
+
+  .category-pill {
+    @apply hover:bg-base-200 text-base-content/70 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium no-underline transition;
+  }
+
+  .category-pill[data-active] {
+    @apply bg-primary/15 text-primary;
+  }
+
+  .category-pill[data-soft-active] {
+    @apply bg-primary/10 text-primary;
+  }
+
+  .category-pill-count {
+    @apply bg-base-200 rounded-full px-1.5 text-xs font-semibold;
+  }
+
+  .category-pill[data-active] .category-pill-count {
+    @apply bg-primary/15 text-primary;
+  }
+
+  .post-card {
+    @apply rounded-box border-base-300 bg-base-100 relative flex flex-col overflow-hidden border shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md md:flex-row;
+  }
+
+  .post-card-pinned {
+    @apply text-warning;
+  }
+
+  .series-nav {
+    @apply border-primary/25 rounded-box my-3 overflow-hidden border;
+  }
+
+  .series-nav summary {
+    @apply bg-base-200/50 hover:bg-base-200 flex cursor-pointer list-none items-center gap-2 px-3 py-2 transition;
+  }
+
+  .series-nav summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .series-nav-item {
+    @apply hover:bg-base-200 flex items-center gap-3 rounded-lg px-3 py-2 transition active:scale-[0.98];
+  }
+
+  .series-nav-item[aria-current="page"] {
+    @apply bg-primary/10 text-primary;
+  }
+
+  .last-modified-card {
+    @apply rounded-box border-base-300 bg-base-100 my-4 flex items-center gap-3 border px-4 py-3 shadow-sm;
+  }
+
+  .last-modified-outdated {
+    @apply text-warning text-xs;
+  }
+
+  .site-card {
+    @apply rounded-box border-base-300 bg-base-100 flex h-full flex-col border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .gallery-card {
+    @apply rounded-box border-base-300 bg-base-100 flex h-full flex-col overflow-hidden border shadow-sm transition hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .gallery-grid {
+    @apply columns-2 gap-3 sm:columns-3;
+  }
+
+  .gallery-masonry-item {
+    @apply mb-3 break-inside-avoid overflow-hidden rounded-xl;
+  }
+
+  .gallery-grid.grid-layout {
+    @apply grid columns-auto gap-3;
+  }
+
+  .gallery-grid.grid-layout .gallery-masonry-item {
+    @apply mb-0;
+  }
+
+  .gallery-grid img {
+    @apply h-auto w-full rounded-xl object-cover transition duration-300 hover:scale-[1.02];
+  }
+
+  .image-grid {
+    @apply my-4 grid gap-3;
+  }
+
+  .image-grid img {
+    @apply h-full w-full rounded-xl object-cover;
+  }
+
+  .post-image-loading {
+    @apply relative overflow-hidden;
+  }
+
+  .post-image-loading > img {
+    @apply opacity-0 transition-opacity duration-500;
+  }
+
+  .post-image-loading[data-loaded="true"] > img {
+    @apply opacity-100;
+  }
+
+  .post-image-spinner {
+    @apply bg-base-200/80 pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300;
+  }
+
+  .post-image-loading[data-loaded="true"] .post-image-spinner {
+    @apply opacity-0;
+  }
+
+  .banner-post-title {
+    text-shadow: 0 2px 12px rgb(0 0 0 / 45%);
+  }
+
+  .banner-title,
+  .banner-subtitle {
+    text-shadow: 0 2px 12px rgb(0 0 0 / 55%);
+  }
+
+  .announcement-content .markdown-content {
+    @apply text-sm;
+  }
+
+  .announcement-content .markdown-content p {
+    @apply my-1;
+  }
+
+  .mdx-steps {
+    counter-reset: step;
+
+    @apply my-4 flex flex-col gap-4;
+  }
+
+  .mdx-step {
+    counter-increment: step;
+
+    @apply relative flex gap-3;
+  }
+
+  .mdx-step-marker {
+    @apply flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold;
+  }
+
+  .mdx-step-number::before {
+    content: counter(step);
+  }
+
+  .mdx-timeline {
+    @apply border-base-300 relative my-4 flex flex-col gap-4 border-l pl-4;
+  }
+
+  .mdx-timeline-item {
+    @apply relative;
+  }
+
+  .mdx-timeline-marker {
+    @apply ring-base-100 absolute top-1 flex size-5 items-center justify-center rounded-full ring-4;
+
+    left: calc(-1rem - 0.625rem - 1px);
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }

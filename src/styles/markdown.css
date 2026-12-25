@@ -25,6 +25,14 @@
   .markdown-content blockquote p::after {
     content: none;
   }
+
+  .markdown-content a[data-encoded-email] {
+    @apply cursor-pointer;
+  }
+
+  .markdown-content .gallery-grid img {
+    @apply my-0;
+  }
 }
 
 .katex-display {
