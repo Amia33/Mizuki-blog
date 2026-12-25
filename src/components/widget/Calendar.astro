@@ -4,9 +4,12 @@ import { siteConfig } from "@/config";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getSortedPosts } from "@utils/content-utils";
-import { formatMonthDay, getSiteTimezone } from "@utils/date-utils";
+import {
+  formatMonthDay,
+  getDatePartsInTimezone,
+  getSiteTimezone,
+} from "@utils/date-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
-import type { PostEntry } from "@/types/content";
 import type { WidgetComponentProps } from "@/types/component";
 import WidgetLayout from "./WidgetLayout.astro";
 
@@ -16,93 +19,66 @@ const { class: className, style, widgetConfig } = Astro.props;
 
 const showHeatmap = widgetConfig?.specificConfig?.calendar?.showHeatmap ?? true;
 const timezone = getSiteTimezone();
-const datePartsFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: timezone,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-function getDateParts(date: Date) {
-  const parts = datePartsFormatter.formatToParts(date);
-  const values = Object.fromEntries(
-    parts.map((part) => [part.type, part.value]),
-  );
-  const year = Number(values.year);
-  const month = Number(values.month);
-  const day = Number(values.day);
-  return { year, month, day, key: `${year}-${values.month}-${values.day}` };
-}
-
-const nowParts = getDateParts(new Date());
+const nowParts = getDatePartsInTimezone(new Date());
 const displayYear = nowParts.year;
 const displayMonth = nowParts.month;
+
+const calendarPosts = [...(await getSortedPosts())]
+  .sort(
+    (a, b) =>
+      b.data.published.getTime() - a.data.published.getTime() ||
+      a.data.slug.localeCompare(b.data.slug),
+  )
+  .map((post) => {
+    const parts = getDatePartsInTimezone(post.data.published);
+    return {
+      title: post.data.title,
+      url: getPostUrlBySlug(post.data.slug),
+      key: parts.key,
+      year: parts.year,
+      month: parts.month,
+      day: parts.day,
+      date: formatMonthDay(post.data.published),
+    };
+  });
+
 const monthLabel = new Intl.DateTimeFormat(siteConfig.lang, {
   year: "numeric",
-  month: "long",
+  month: "short",
   timeZone: timezone,
 }).format(new Date(Date.UTC(displayYear, displayMonth - 1, 15, 12)));
 
-const weekdayFormatter = new Intl.DateTimeFormat(siteConfig.lang, {
-  weekday: "narrow",
-  timeZone: "UTC",
-});
-const weekDays = Array.from({ length: 7 }, (_, index) =>
-  weekdayFormatter.format(new Date(Date.UTC(2023, 0, 1 + index))),
+const monthPosts = calendarPosts.filter(
+  (post) => post.year === displayYear && post.month === displayMonth,
 );
-const weekDayTitles = Array.from({ length: 7 }, (_, index) =>
-  new Intl.DateTimeFormat(siteConfig.lang, {
-    weekday: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2023, 0, 1 + index))),
-);
-
-const daysInMonth = new Date(
-  Date.UTC(displayYear, displayMonth, 0),
-).getUTCDate();
-const firstWeekday = new Date(
-  Date.UTC(displayYear, displayMonth - 1, 1),
-).getUTCDay();
-
-const posts = await getSortedPosts();
-const postDateMap = new Map<string, PostEntry[]>();
-for (const post of posts) {
-  const parts = getDateParts(post.data.published);
-  const list = postDateMap.get(parts.key) ?? [];
-  list.push(post);
-  postDateMap.set(parts.key, list);
-}
-
-const monthPosts = posts
-  .filter((post) => {
-    const parts = getDateParts(post.data.published);
-    return parts.year === displayYear && parts.month === displayMonth;
-  })
-  .sort((a, b) => a.data.published.getTime() - b.data.published.getTime());
-
-const calendarCells: Array<{
-  day: number | null;
-  key?: string;
-  posts: PostEntry[];
-}> = [];
-for (let i = 0; i < firstWeekday; i += 1) {
-  calendarCells.push({ day: null, posts: [] });
-}
-for (let day = 1; day <= daysInMonth; day += 1) {
-  const key = `${displayYear}-${String(displayMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  calendarCells.push({ day, key, posts: postDateMap.get(key) ?? [] });
-}
 
 const heatmapData = Array.from({ length: 12 }, () =>
   Array.from({ length: 4 }, () => 0),
 );
-for (const post of posts) {
-  const parts = getDateParts(post.data.published);
-  if (parts.year !== displayYear) continue;
-  const week = Math.min(Math.floor((parts.day - 1) / 7), 3);
-  heatmapData[parts.month - 1]![week]! += 1;
+for (const post of calendarPosts) {
+  if (post.year !== displayYear) continue;
+  const week = Math.min(Math.floor((post.day - 1) / 7), 3);
+  heatmapData[post.month - 1]![week]! += 1;
 }
 const heatmapLevels = [0, 0.45, 0.65, 0.85, 1];
+
+const calendarData = {
+  lang: siteConfig.lang,
+  timezone,
+  showHeatmap,
+  todayKey: nowParts.key,
+  posts: calendarPosts,
+  labels: {
+    prevMonth: i18n(I18nKey.calendarPrevMonth),
+    nextMonth: i18n(I18nKey.calendarNextMonth),
+    prevYear: i18n(I18nKey.calendarPrevYear),
+    nextYear: i18n(I18nKey.calendarNextYear),
+    backToday: i18n(I18nKey.calendarBackToday),
+    year: i18n(I18nKey.year),
+    heatmapWeek: i18n(I18nKey.calendarHeatmapWeek),
+  },
+};
+const calendarDataJson = JSON.stringify(calendarData).replace(/</g, "\\u003c");
 ---
 
 <WidgetLayout
@@ -112,57 +88,77 @@ const heatmapLevels = [0, 0.45, 0.65, 0.85, 1];
   class={className}
   style={style}
 >
-  <div class="calendar-widget">
-    <div class="mb-2 flex items-center justify-between gap-2 px-1">
-      <span class="text-sm font-bold">{monthLabel}</span>
-      <span class="text-xs text-base-content/45">{displayYear}</span>
-    </div>
+  <div class="calendar-widget" data-calendar-root>
+    <script
+      type="application/json"
+      data-calendar-data
+      is:inline
+      set:html={calendarDataJson}
+    ></script>
 
-    <div class="mb-1 grid grid-cols-7 gap-1">
-      {weekDays.map((day, index) => (
-        <div
-          class="text-center text-[0.65rem] font-medium text-base-content/45"
-          title={weekDayTitles[index]}
+    <div class="mb-2 flex items-center justify-between gap-1">
+      <button
+        type="button"
+        data-calendar-prev
+        aria-label={i18n(I18nKey.calendarPrevMonth)}
+        class="btn btn-ghost btn-xs btn-square"
+      >
+        <Icon name="lucide:chevron-left" class="size-4" />
+      </button>
+      <button
+        type="button"
+        data-calendar-heading
+        class="min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-1 text-center text-sm font-bold transition select-none hover:bg-base-200"
+      >
+        {monthLabel}
+      </button>
+      <div class="flex items-center gap-0.5">
+        <button
+          type="button"
+          data-calendar-reset
+          aria-label={i18n(I18nKey.calendarBackToday)}
+          title={i18n(I18nKey.calendarBackToday)}
+          class="btn btn-ghost btn-xs btn-square"
         >
-          {day}
-        </div>
-      ))}
+          <Icon name="lucide:rotate-ccw" class="size-3.5" />
+        </button>
+        <button
+          type="button"
+          data-calendar-next
+          aria-label={i18n(I18nKey.calendarNextMonth)}
+          class="btn btn-ghost btn-xs btn-square"
+        >
+          <Icon name="lucide:chevron-right" class="size-4" />
+        </button>
+      </div>
     </div>
 
-    <div class="grid grid-cols-7 gap-1">
-      {calendarCells.map((cell) =>
-        cell.day === null ? (
-          <span class="h-8" aria-hidden="true" />
-        ) : cell.posts.length > 0 ? (
-          <a
-            href={getPostUrlBySlug(cell.posts[0]!.data.slug)}
-            class:list={[
-              "btn btn-ghost h-8 min-h-0 justify-center rounded-md px-0 text-xs font-medium text-primary hover:bg-primary/10",
-              { "bg-primary/10": cell.key === nowParts.key },
-            ]}
-            title={cell.posts.map((post) => post.data.title).join(", ")}
-            aria-label={cell.posts.map((post) => post.data.title).join(", ")}
-          >
-            {cell.day}
-          </a>
-        ) : (
-          <span
-            class:list={[
-              "flex h-8 items-center justify-center rounded-md text-xs text-base-content/55",
-              {
-                "bg-base-200 font-bold text-base-content":
-                  cell.key === nowParts.key,
-              },
-            ]}
-          >
-            {cell.day}
-          </span>
-        ),
-      )}
+    <div data-calendar-day-view>
+      <calendar-date
+        class="cally calendar-date"
+        locale={siteConfig.lang}
+        first-day-of-week="7"
+        format-weekday="short"
+        today={nowParts.key}
+        focused-date={nowParts.key}
+      >
+        <calendar-month></calendar-month>
+      </calendar-date>
     </div>
+
+    <div
+      data-calendar-month-view
+      class="grid grid-cols-3 gap-2"
+      style="display: none"
+    ></div>
+    <div
+      data-calendar-year-view
+      class="grid grid-cols-3 gap-2"
+      style="display: none"
+    ></div>
 
     {showHeatmap && (
-      <div class="mt-4 border-t border-base-300 pt-3">
+      <div data-calendar-heatmap class="mt-4 border-t border-base-300 pt-3">
         <div class="mb-1 grid grid-cols-12 gap-0.5">
           {Array.from({ length: 12 }, (_, index) => (
             <span class="text-center text-[0.6rem] text-base-content/40">
@@ -170,30 +166,31 @@ const heatmapLevels = [0, 0.45, 0.65, 0.85, 1];
             </span>
           ))}
         </div>
-        <div class="grid grid-cols-12 gap-0.5">
+        <div class="grid grid-cols-12 gap-0.5" data-calendar-heatmap-grid>
           {Array.from({ length: 4 }, (_, week) =>
             Array.from({ length: 12 }, (_, month) => {
               const count = heatmapData[month]?.[week] ?? 0;
               const level = Math.min(count, 4);
+              const label = i18n(I18nKey.calendarHeatmapWeek, {
+                month: month + 1,
+                week: week + 1,
+                count,
+              });
               return (
-                <span
+                <button
+                  type="button"
+                  data-calendar-heatmap-month={month}
                   class:list={[
-                    "h-2 rounded-[0.15rem]",
+                    "h-2 w-full cursor-pointer rounded-[0.15rem]",
                     count === 0 ? "bg-base-300" : "bg-primary",
                   ]}
                   style={
-                    count === 0 ? undefined : `opacity:${heatmapLevels[level]}`
+                    count === 0
+                      ? undefined
+                      : `opacity:${heatmapLevels[level] ?? 1}`
                   }
-                  title={i18n(I18nKey.calendarHeatmapWeek, {
-                    month: month + 1,
-                    week: week + 1,
-                    count,
-                  })}
-                  aria-label={i18n(I18nKey.calendarHeatmapWeek, {
-                    month: month + 1,
-                    week: week + 1,
-                    count,
-                  })}
+                  title={label}
+                  aria-label={label}
                 />
               );
             }),
@@ -202,24 +199,536 @@ const heatmapLevels = [0, 0.45, 0.65, 0.85, 1];
       </div>
     )}
 
-    {monthPosts.length > 0 && (
-      <div class="mt-4 flex flex-col gap-1 border-t border-base-300 pt-3">
-        {monthPosts.slice(0, 6).map((post) => (
+    <div
+      data-calendar-posts
+      class="mt-4 flex flex-col gap-1 border-t border-base-300 pt-3"
+      style={monthPosts.length === 0 ? "display: none" : undefined}
+    >
+      <div
+        data-calendar-posts-list
+        class="flex max-h-48 flex-col gap-1 overflow-y-auto"
+      >
+        {monthPosts.map((post) => (
           <a
-            href={getPostUrlBySlug(post.data.slug)}
-            class="row-link flex items-center gap-2 rounded-lg px-2 py-1 text-xs"
+            href={post.url}
+            class="row-link flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm"
           >
-            <Icon
-              name="lucide:file-text"
-              class="size-3.5 shrink-0 text-primary"
-            />
-            <span class="min-w-0 flex-1 truncate">{post.data.title}</span>
-            <span class="shrink-0 text-base-content/45">
-              {formatMonthDay(post.data.published)}
+            <span class="min-w-0 flex-1 truncate">{post.title}</span>
+            <span class="shrink-0 text-xs whitespace-nowrap text-base-content/45">
+              {post.date}
             </span>
           </a>
         ))}
       </div>
-    )}
+    </div>
   </div>
 </WidgetLayout>
+
+<script>
+  import "cally";
+
+  type CalendarPostMeta = {
+    title: string;
+    url: string;
+    key: string;
+    year: number;
+    month: number;
+    day: number;
+    date: string;
+  };
+
+  type CalendarLabels = {
+    prevMonth: string;
+    nextMonth: string;
+    prevYear: string;
+    nextYear: string;
+    backToday: string;
+    year: string;
+    heatmapWeek: string;
+  };
+
+  type CalendarWidgetData = {
+    lang: string;
+    timezone: string;
+    showHeatmap: boolean;
+    todayKey: string;
+    posts: CalendarPostMeta[];
+    labels: CalendarLabels;
+  };
+
+  type CalendarView = "day" | "month" | "year";
+
+  type CallyCalendarDate = HTMLElement & {
+    value: string;
+    focusedDate: string;
+    today: string;
+    locale: string;
+    firstDayOfWeek: number;
+    formatWeekday: string;
+  };
+
+  function pad2(value: number): string {
+    return String(value).padStart(2, "0");
+  }
+
+  function getDatePartsInTimezone(date: Date, timeZone: string) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const values = Object.fromEntries(
+      parts.map((part) => [part.type, part.value]),
+    );
+    const year = Number(values.year);
+    const month = Number(values.month);
+    const day = Number(values.day);
+    return { year, month, day, key: `${year}-${pad2(month)}-${pad2(day)}` };
+  }
+
+  function initCalendarWidget(root: HTMLElement) {
+    if (root.dataset.calendarInit === "true") return;
+    root.dataset.calendarInit = "true";
+
+    const dataEl = root.querySelector<HTMLScriptElement>(
+      "script[data-calendar-data]",
+    );
+    if (!dataEl?.textContent) return;
+
+    let data: CalendarWidgetData;
+    try {
+      data = JSON.parse(dataEl.textContent) as CalendarWidgetData;
+    } catch {
+      return;
+    }
+
+    const calendarDateEl =
+      root.querySelector<CallyCalendarDate>("calendar-date");
+    if (!calendarDateEl) return;
+    const calendarDate = calendarDateEl;
+
+    const dayView = root.querySelector<HTMLElement>("[data-calendar-day-view]");
+    const monthView = root.querySelector<HTMLElement>(
+      "[data-calendar-month-view]",
+    );
+    const yearView = root.querySelector<HTMLElement>(
+      "[data-calendar-year-view]",
+    );
+    const heatmap = root.querySelector<HTMLElement>("[data-calendar-heatmap]");
+    const heatmapGrid = root.querySelector<HTMLElement>(
+      "[data-calendar-heatmap-grid]",
+    );
+    const postsWrapper = root.querySelector<HTMLElement>(
+      "[data-calendar-posts]",
+    );
+    const postsList = root.querySelector<HTMLElement>(
+      "[data-calendar-posts-list]",
+    );
+    const prevButton = root.querySelector<HTMLButtonElement>(
+      "[data-calendar-prev]",
+    );
+    const nextButton = root.querySelector<HTMLButtonElement>(
+      "[data-calendar-next]",
+    );
+    const resetButton = root.querySelector<HTMLButtonElement>(
+      "[data-calendar-reset]",
+    );
+    const headingButton = root.querySelector<HTMLButtonElement>(
+      "[data-calendar-heading]",
+    );
+
+    const postDateMap = new Map<string, CalendarPostMeta[]>();
+    const monthPostMap = new Map<string, CalendarPostMeta[]>();
+    for (const post of data.posts) {
+      const dayList = postDateMap.get(post.key) ?? [];
+      dayList.push(post);
+      postDateMap.set(post.key, dayList);
+
+      const monthKey = `${post.year}-${pad2(post.month)}`;
+      const monthList = monthPostMap.get(monthKey) ?? [];
+      monthList.push(post);
+      monthPostMap.set(monthKey, monthList);
+    }
+    const availableYears = Array.from(
+      new Set(data.posts.map((post) => post.year)),
+    ).sort((a, b) => b - a);
+
+    const monthNames = Array.from({ length: 12 }, (_, index) =>
+      new Intl.DateTimeFormat(data.lang, {
+        month: "short",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(2023, index, 1))),
+    );
+
+    let view: CalendarView = "day";
+    const initialToday = getDatePartsInTimezone(new Date(), data.timezone);
+    let displayYear = initialToday.year;
+    let displayMonth = initialToday.month;
+    let selectedKey: string | null = null;
+
+    calendarDate.locale = data.lang;
+    calendarDate.firstDayOfWeek = 7;
+    calendarDate.formatWeekday = "short";
+    calendarDate.today = initialToday.key;
+    calendarDate.focusedDate = initialToday.key;
+    calendarDate.value = "";
+
+    let monthObserver: MutationObserver | null = null;
+
+    function markPostDays() {
+      const shadowRoot =
+        calendarDate.querySelector("calendar-month")?.shadowRoot;
+      if (!shadowRoot) return;
+      const buttons = shadowRoot.querySelectorAll<HTMLButtonElement>(
+        'button[part~="day"]',
+      );
+      buttons.forEach((button) => {
+        const currentPart = button.getAttribute("part") ?? "";
+        if (currentPart.includes("outside")) return;
+        const day = Number(button.textContent?.trim());
+        if (!Number.isInteger(day) || day < 1) return;
+        const key = `${displayYear}-${pad2(displayMonth)}-${pad2(day)}`;
+        const posts = postDateMap.get(key);
+        const parts = new Set(currentPart.split(/\s+/).filter(Boolean));
+        parts.delete("has-post");
+        parts.delete("has-multiple-posts");
+        if (posts && posts.length > 0) {
+          parts.add("has-post");
+          if (posts.length > 1) parts.add("has-multiple-posts");
+        }
+        const nextPart = Array.from(parts).join(" ");
+        if (nextPart !== currentPart) {
+          button.setAttribute("part", nextPart);
+        }
+      });
+    }
+
+    function observeMonth() {
+      const shadowRoot =
+        calendarDate.querySelector("calendar-month")?.shadowRoot;
+      if (!shadowRoot) return false;
+      if (!monthObserver) {
+        monthObserver = new MutationObserver(() => markPostDays());
+        monthObserver.observe(shadowRoot, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["part"],
+        });
+      }
+      markPostDays();
+      return true;
+    }
+
+    function headerText(): string {
+      if (view === "month") return String(displayYear);
+      if (view === "year") return data.labels.year;
+      return new Intl.DateTimeFormat(data.lang, {
+        year: "numeric",
+        month: "short",
+        timeZone: data.timezone,
+      }).format(new Date(Date.UTC(displayYear, displayMonth - 1, 15, 12)));
+    }
+
+    function setCallyPage(year: number, month: number) {
+      calendarDate.focusedDate = `${year}-${pad2(month)}-01`;
+    }
+
+    function renderHeader(today: { year: number; month: number }) {
+      if (headingButton) headingButton.textContent = headerText();
+      const isCurrentMonth =
+        view === "day" &&
+        displayYear === today.year &&
+        displayMonth === today.month;
+      if (resetButton) {
+        resetButton.style.display = isCurrentMonth ? "none" : "inline-flex";
+      }
+      const periodLabel =
+        view === "month" ? data.labels.prevYear : data.labels.prevMonth;
+      const nextPeriodLabel =
+        view === "month" ? data.labels.nextYear : data.labels.nextMonth;
+      if (prevButton) {
+        prevButton.style.visibility = view === "year" ? "hidden" : "visible";
+        prevButton.setAttribute("aria-label", periodLabel);
+      }
+      if (nextButton) {
+        nextButton.style.visibility = view === "year" ? "hidden" : "visible";
+        nextButton.setAttribute("aria-label", nextPeriodLabel);
+      }
+    }
+
+    function renderMonthView() {
+      if (!monthView) return;
+      const monthsWithPosts = new Set(
+        data.posts
+          .filter((post) => post.year === displayYear)
+          .map((post) => post.month),
+      );
+      monthView.replaceChildren();
+      monthNames.forEach((name, index) => {
+        const month = index + 1;
+        const isCurrent = month === displayMonth;
+        const hasPost = monthsWithPosts.has(month);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.calendarMonth = String(index);
+        button.className = `relative cursor-pointer rounded-lg p-2 text-center text-sm transition ${
+          isCurrent
+            ? "bg-primary/10 font-bold text-primary"
+            : "text-base-content/75 hover:bg-base-200"
+        }`;
+        button.setAttribute("aria-pressed", String(isCurrent));
+        const label = document.createElement("span");
+        label.textContent = name;
+        button.appendChild(label);
+        if (hasPost) {
+          const dot = document.createElement("span");
+          dot.className =
+            "bg-primary absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full";
+          dot.setAttribute("aria-hidden", "true");
+          button.appendChild(dot);
+        }
+        button.addEventListener("click", () => {
+          displayMonth = month;
+          view = "day";
+          selectedKey = null;
+          calendarDate.value = "";
+          setCallyPage(displayYear, displayMonth);
+          render();
+        });
+        monthView.appendChild(button);
+      });
+    }
+
+    function renderYearView() {
+      if (!yearView) return;
+      yearView.replaceChildren();
+      for (const year of availableYears) {
+        const isCurrent = year === displayYear;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.calendarYear = String(year);
+        button.className = `relative cursor-pointer rounded-lg p-2 text-center text-sm transition ${
+          isCurrent
+            ? "bg-primary/10 font-bold text-primary"
+            : "text-base-content/75 hover:bg-base-200"
+        }`;
+        button.setAttribute("aria-pressed", String(isCurrent));
+        const label = document.createElement("span");
+        label.textContent = String(year);
+        button.appendChild(label);
+        const dot = document.createElement("span");
+        dot.className =
+          "bg-primary absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full";
+        dot.setAttribute("aria-hidden", "true");
+        button.appendChild(dot);
+        button.addEventListener("click", () => {
+          displayYear = year;
+          view = "month";
+          selectedKey = null;
+          calendarDate.value = "";
+          render();
+        });
+        yearView.appendChild(button);
+      }
+    }
+
+    function renderHeatmap() {
+      if (!heatmapGrid || !data.showHeatmap) return;
+      const heatmapData = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
+      for (const post of data.posts) {
+        if (post.year !== displayYear) continue;
+        const week = Math.min(Math.floor((post.day - 1) / 7), 3);
+        heatmapData[post.month - 1]![week]! += 1;
+      }
+      const levels = [0, 0.45, 0.65, 0.85, 1];
+      heatmapGrid.replaceChildren();
+      for (let week = 0; week < 4; week++) {
+        for (let month = 0; month < 12; month++) {
+          const count = heatmapData[month]?.[week] ?? 0;
+          const level = Math.min(count, 4);
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.dataset.calendarHeatmapMonth = String(month);
+          cell.className = `h-2 w-full cursor-pointer rounded-[0.15rem] ${
+            count === 0 ? "bg-base-300" : "bg-primary"
+          }`;
+          if (count > 0) {
+            cell.style.opacity = String(levels[level] ?? 1);
+          }
+          const label = data.labels.heatmapWeek
+            .replaceAll("{month}", String(month + 1))
+            .replaceAll("{week}", String(week + 1))
+            .replaceAll("{count}", String(count));
+          cell.title = label;
+          cell.setAttribute("aria-label", label);
+          cell.addEventListener("click", () => {
+            displayMonth = month + 1;
+            view = "day";
+            selectedKey = null;
+            calendarDate.value = "";
+            setCallyPage(displayYear, displayMonth);
+            render();
+          });
+          heatmapGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderPostList() {
+      if (!postsWrapper || !postsList) return;
+      let posts: CalendarPostMeta[] = [];
+      if (view === "day") {
+        const monthKey = `${displayYear}-${pad2(displayMonth)}`;
+        posts = selectedKey
+          ? (postDateMap.get(selectedKey) ?? [])
+          : (monthPostMap.get(monthKey) ?? []);
+      }
+      postsWrapper.style.display =
+        view === "day" && posts.length > 0 ? "flex" : "none";
+      postsList.replaceChildren();
+      for (const post of posts) {
+        const link = document.createElement("a");
+        link.href = post.url;
+        link.className =
+          "row-link flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm";
+        const title = document.createElement("span");
+        title.className = "min-w-0 flex-1 truncate";
+        title.textContent = post.title;
+        const date = document.createElement("span");
+        date.className =
+          "shrink-0 text-xs whitespace-nowrap text-base-content/45";
+        date.textContent = post.date;
+        link.appendChild(title);
+        link.appendChild(date);
+        postsList.appendChild(link);
+      }
+    }
+
+    function render() {
+      const today = getDatePartsInTimezone(new Date(), data.timezone);
+      calendarDate.today = today.key;
+
+      if (dayView) dayView.style.display = view === "day" ? "" : "none";
+      if (monthView) monthView.style.display = view === "month" ? "" : "none";
+      if (yearView) yearView.style.display = view === "year" ? "" : "none";
+      if (heatmap) heatmap.style.display = view === "day" ? "" : "none";
+
+      renderHeader(today);
+      if (view === "month") renderMonthView();
+      if (view === "year") renderYearView();
+      renderHeatmap();
+      renderPostList();
+      markPostDays();
+    }
+
+    function changePeriod(delta: number) {
+      if (view === "day") {
+        let month = displayMonth + delta;
+        let year = displayYear;
+        if (month > 12) {
+          month = 1;
+          year += 1;
+        } else if (month < 1) {
+          month = 12;
+          year -= 1;
+        }
+        displayYear = year;
+        displayMonth = month;
+        selectedKey = null;
+        calendarDate.value = "";
+        setCallyPage(year, month);
+        render();
+      } else if (view === "month") {
+        displayYear += delta;
+        selectedKey = null;
+        calendarDate.value = "";
+        render();
+      }
+    }
+
+    function resetToToday() {
+      const today = getDatePartsInTimezone(new Date(), data.timezone);
+      displayYear = today.year;
+      displayMonth = today.month;
+      view = "day";
+      selectedKey = null;
+      calendarDate.value = "";
+      setCallyPage(today.year, today.month);
+      render();
+    }
+
+    calendarDate.addEventListener("change", () => {
+      if (view !== "day") return;
+      const value = calendarDate.value;
+      if (!value) {
+        selectedKey = null;
+        renderPostList();
+        return;
+      }
+      const dayPosts = postDateMap.get(value);
+      if (!dayPosts || dayPosts.length === 0) {
+        selectedKey = null;
+        calendarDate.value = "";
+        renderPostList();
+        return;
+      }
+      if (selectedKey === value) {
+        selectedKey = null;
+        calendarDate.value = "";
+      } else {
+        selectedKey = value;
+      }
+      renderPostList();
+    });
+
+    calendarDate.addEventListener("pagechange", (event) => {
+      const detail = (event as CustomEvent<{ start?: Date }>).detail;
+      const start = detail?.start;
+      if (!start) return;
+      const year = start.getUTCFullYear();
+      const month = start.getUTCMonth() + 1;
+      if (year === displayYear && month === displayMonth) return;
+      displayYear = year;
+      displayMonth = month;
+      if (selectedKey) {
+        selectedKey = null;
+        calendarDate.value = "";
+      }
+      render();
+    });
+
+    prevButton?.addEventListener("click", () => changePeriod(-1));
+    nextButton?.addEventListener("click", () => changePeriod(1));
+    resetButton?.addEventListener("click", resetToToday);
+    headingButton?.addEventListener("click", () => {
+      if (view === "day") {
+        view = "month";
+        selectedKey = null;
+        calendarDate.value = "";
+      } else if (view === "month") {
+        view = "year";
+      }
+      render();
+    });
+
+    render();
+    if (!observeMonth()) {
+      requestAnimationFrame(() => {
+        observeMonth();
+      });
+    }
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-calendar-root]")
+      .forEach(initCalendarWidget);
+  });
+  if (document.readyState !== "loading") {
+    document
+      .querySelectorAll<HTMLElement>("[data-calendar-root]")
+      .forEach(initCalendarWidget);
+  }
+</script>

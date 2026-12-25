@@ -31,14 +31,6 @@
     @apply h-full w-full transition duration-300 group-hover:scale-105;
   }
 
-  .banner-credit {
-    @apply absolute right-4 bottom-4 inline-flex items-center gap-1 rounded-full bg-black/55 px-3 py-1 text-xs text-white/90 backdrop-blur-sm;
-  }
-
-  .banner-credit-link {
-    @apply transition hover:bg-black/70 hover:pr-7;
-  }
-
   .category-pill {
     @apply hover:bg-base-200 text-base-content/70 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium no-underline transition;
   }
@@ -212,4 +204,34 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+}
+
+.calendar-widget calendar-date::part(container) {
+  padding: 0;
+}
+
+.calendar-widget calendar-date::part(header),
+.calendar-widget calendar-month::part(heading) {
+  display: none;
+}
+
+.calendar-widget ::part(day) {
+  font-size: 0.75rem;
+}
+
+.calendar-widget ::part(has-post) {
+  color: var(--color-primary);
+  font-weight: 700;
+  background-image: radial-gradient(
+    circle,
+    currentcolor 0.11rem,
+    transparent 0.125rem
+  );
+  background-position: center bottom 0.16rem;
+  background-repeat: no-repeat;
+  background-size: 100% 0.3rem;
+}
+
+.calendar-widget ::part(selected) {
+  color: var(--color-base-100);
 }

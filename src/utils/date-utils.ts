@@ -1,6 +1,6 @@
 import { siteConfig } from "@/config";
 import type { SiteLang } from "@/types/config";
-import type { DateFormatPreset } from "@/types/date";
+import type { DateFormatPreset, SiteDateParts } from "@/types/date";
 
 export const TIMEZONE_BY_LANG: Record<SiteLang, string> = {
   "en-US": "UTC",
@@ -58,37 +58,50 @@ export function formatDate(
   }).format(date);
 }
 
-function formatParts(
+function getNumericDateParts(
   date: Date,
   options: Intl.DateTimeFormatOptions,
   lang: SiteLang = siteConfig.lang,
-): string {
+): Record<string, string> {
   const parts = new Intl.DateTimeFormat("en-CA", {
     ...options,
     timeZone: getSiteTimezone(lang),
   }).formatToParts(date);
-  const values = Object.fromEntries(
-    parts.map((part) => [part.type, part.value]),
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
+export function getDatePartsInTimezone(
+  date: Date,
+  lang: SiteLang = siteConfig.lang,
+): SiteDateParts {
+  const values = getNumericDateParts(
+    date,
+    { year: "numeric", month: "2-digit", day: "2-digit" },
+    lang,
   );
-  return `${values.year}-${values.month}-${values.day}`;
+  const year = Number(values.year);
+  const month = Number(values.month);
+  const day = Number(values.day);
+  return { year, month, day, key: `${year}-${values.month}-${values.day}` };
 }
 
 export function formatDateToYYYYMMDD(
   date: Date,
   lang: SiteLang = siteConfig.lang,
 ): string {
-  return formatParts(
-    date,
-    { year: "numeric", month: "2-digit", day: "2-digit" },
-    lang,
-  );
+  return getDatePartsInTimezone(date, lang).key;
 }
 
 export function formatMonthDay(
   date: Date,
   lang: SiteLang = siteConfig.lang,
 ): string {
-  return formatParts(date, { month: "2-digit", day: "2-digit" }, lang);
+  const values = getNumericDateParts(
+    date,
+    { month: "2-digit", day: "2-digit" },
+    lang,
+  );
+  return `${values.month}-${values.day}`;
 }
 
 export function formatDateTime(
