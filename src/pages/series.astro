@@ -30,7 +30,7 @@ const seriesList = await getSeriesList();
   {seriesList.length > 0 ? (
     <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
       {seriesList.map((series) => (
-        <details class="series-nav" open>
+        <details class="series-nav">
           <summary>
             <span class="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
               <Icon name="lucide:layers" class="size-5" />
