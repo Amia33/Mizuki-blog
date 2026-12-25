@@ -1,0 +1,250 @@
+---
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { siteConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDate } from "@utils/date-utils";
+import { getAlbums, resolveGalleryCover } from "@utils/gallery-utils";
+import { url } from "@utils/url-utils";
+
+const albums = await getAlbums();
+const albumCards = await Promise.all(
+  albums.map(async (album) => ({
+    album,
+    cover: await resolveGalleryCover(album),
+  })),
+);
+const allTags = [...new Set(albums.flatMap((album) => album.data.tags))].sort(
+  (a, b) => a.localeCompare(b),
+);
+const title = i18n(I18nKey.gallery);
+const description = i18n(I18nKey.galleryDescription);
+---
+
+<MainGridLayout title={title} description={description}>
+  <div class="flex flex-col gap-4">
+    <header class="card-base p-6 md:p-8">
+      <div class="flex items-center gap-3">
+        <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
+          <Icon name="lucide:images" class="size-6" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold md:text-3xl">{title}</h1>
+          <p class="mt-1 text-sm text-base-content/60">{description}</p>
+        </div>
+      </div>
+
+      {albums.length > 0 && (
+        <div class="mt-5 flex flex-col gap-3">
+          <label class="input input-bordered flex items-center gap-2">
+            <Icon name="lucide:search" class="size-4 text-base-content/45" />
+            <input
+              id="gallery-search"
+              type="search"
+              placeholder={i18n(I18nKey.gallerySearchAlbums)}
+              aria-label={i18n(I18nKey.gallerySearchAlbums)}
+              class="grow"
+              autocomplete="off"
+            />
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm rounded-full"
+              data-gallery-tag="all"
+            >
+              {i18n(I18nKey.allPosts)}
+            </button>
+            {allTags.map((tag) => (
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm rounded-full"
+                data-gallery-tag={tag}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+
+    {albumCards.length > 0 ? (
+      <div
+        id="gallery-albums"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      >
+        {albumCards.map(({ album, cover }) => {
+          const detailUrl = url(`/gallery/${album.data.slug}`);
+          const searchText = [
+            album.data.title,
+            album.data.description,
+            album.data.location,
+            album.data.tags.join(" "),
+          ]
+            .join(" ")
+            .toLowerCase();
+          return (
+            <article
+              class="gallery-card"
+              data-gallery-album
+              data-tags={JSON.stringify(album.data.tags)}
+              data-search-text={searchText}
+            >
+              <a
+                href={detailUrl}
+                class="group relative block aspect-2/1 overflow-hidden"
+                aria-label={album.data.title}
+              >
+                {cover ? (
+                  typeof cover === "string" ? (
+                    <img
+                      src={cover}
+                      alt={album.data.title}
+                      class="media-zoom object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Image
+                      src={cover}
+                      alt={album.data.title}
+                      class="media-zoom object-cover"
+                    />
+                  )
+                ) : (
+                  <div class="bg-base-200 text-base-content/35 flex h-full w-full items-center justify-center">
+                    <Icon name="lucide:image" class="size-12" />
+                  </div>
+                )}
+                <span class="media-overlay">
+                  <Icon
+                    name="lucide:chevron-right"
+                    class="size-8 text-white opacity-0 transition group-hover:opacity-100"
+                  />
+                </span>
+              </a>
+
+              <div class="flex flex-1 flex-col gap-2 p-4">
+                <a
+                  href={detailUrl}
+                  class="text-lg font-bold transition hover:text-primary"
+                >
+                  {album.data.title}
+                </a>
+
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/55">
+                  {album.data.date && (
+                    <span class="inline-flex items-center gap-1">
+                      <Icon name="lucide:calendar-days" class="size-3.5" />
+                      {formatDate(album.data.date, siteConfig.lang)}
+                    </span>
+                  )}
+                  {album.data.location && (
+                    <span class="inline-flex items-center gap-1">
+                      <Icon name="lucide:map-pin" class="size-3.5" />
+                      {album.data.location}
+                    </span>
+                  )}
+                </div>
+
+                {album.data.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-1.5">
+                    {album.data.tags.map((tag) => (
+                      <span class="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {album.data.description && (
+                  <p class="line-clamp-2 text-sm text-base-content/65">
+                    {album.data.description}
+                  </p>
+                )}
+
+                <a
+                  href={detailUrl}
+                  class="text-primary mt-auto inline-flex items-center gap-1 self-start text-sm font-medium hover:underline"
+                >
+                  {i18n(I18nKey.galleryEnterAlbum)}
+                  <Icon name="lucide:chevron-right" class="size-4" />
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <p class="card-base p-8 text-center text-base-content/60">
+        {i18n(I18nKey.galleryEmpty)}
+      </p>
+    )}
+
+    <p
+      id="gallery-filter-empty"
+      class="card-base hidden p-8 text-center text-base-content/60"
+    >
+      {i18n(I18nKey.galleryEmpty)}
+    </p>
+  </div>
+</MainGridLayout>
+
+<script>
+  function initGalleryFilter() {
+    const root = document.getElementById("gallery-albums");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+
+    const cards = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-gallery-album]"),
+    );
+    const search = document.getElementById(
+      "gallery-search",
+    ) as HTMLInputElement | null;
+    const tagButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-gallery-tag]"),
+    );
+    const filterEmpty = document.getElementById("gallery-filter-empty");
+    let activeTag = "all";
+
+    function applyFilters() {
+      const query = search?.value.trim().toLowerCase() ?? "";
+      let visibleCount = 0;
+      for (const card of cards) {
+        let tags: string[] = [];
+        try {
+          tags = JSON.parse(card.dataset.tags ?? "[]") as string[];
+        } catch {
+          tags = [];
+        }
+        const tagMatch = activeTag === "all" || tags.includes(activeTag);
+        const searchMatch =
+          !query || (card.dataset.searchText ?? "").includes(query);
+        const show = tagMatch && searchMatch;
+        card.classList.toggle("hidden", !show);
+        if (show) visibleCount += 1;
+      }
+      filterEmpty?.classList.toggle("hidden", visibleCount > 0);
+    }
+
+    search?.addEventListener("input", applyFilters);
+    for (const button of tagButtons) {
+      button.addEventListener("click", () => {
+        activeTag = button.dataset.galleryTag ?? "all";
+        for (const other of tagButtons) {
+          const isActive = other === button;
+          other.classList.toggle("btn-primary", isActive);
+          other.classList.toggle("btn-ghost", !isActive);
+        }
+        applyFilters();
+      });
+    }
+
+    applyFilters();
+  }
+
+  document.addEventListener("astro:page-load", initGalleryFilter);
+</script>

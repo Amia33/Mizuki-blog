@@ -1,0 +1,89 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import type { GalleryImages } from "@/types/gallery";
+
+interface Props {
+  images: GalleryImages;
+  layout?: "masonry" | "grid";
+  class?: string;
+  galleryId?: string;
+}
+
+function isImageMetadata(value: unknown): value is ImageMetadata {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "src" in value &&
+    typeof (value as ImageMetadata).src === "string" &&
+    "width" in value
+  );
+}
+
+const {
+  images = [],
+  layout = "masonry",
+  class: className,
+  galleryId,
+} = Astro.props;
+
+const id = galleryId ?? `gallery-${Math.random().toString(36).slice(2, 10)}`;
+
+const normalized = images.map((item) => {
+  if (isImageMetadata(item)) {
+    return { src: item, alt: "", caption: undefined };
+  }
+  if (typeof item === "string") {
+    return { src: item, alt: "", caption: undefined };
+  }
+  return {
+    src: item.src,
+    alt: item.alt ?? "",
+    caption: item.caption,
+  };
+});
+---
+
+{normalized.length > 0 && (
+  <div
+    class:list={["gallery-grid", layout === "grid" && "grid-layout", className]}
+    data-pswp-gallery={id}
+  >
+    {normalized.map((item) =>
+      isImageMetadata(item.src) ? (
+        <figure class="gallery-masonry-item">
+          <Image
+            src={item.src}
+            alt={item.alt}
+            class="h-auto w-full"
+            widths={[400, 800, 1200]}
+            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
+            loading="lazy"
+            decoding="async"
+            data-pswp-item
+          />
+          {item.caption && (
+            <figcaption class="px-2 pt-1 text-center text-xs text-base-content/55">
+              {item.caption}
+            </figcaption>
+          )}
+        </figure>
+      ) : (
+        <figure class="gallery-masonry-item">
+          <img
+            src={item.src}
+            alt={item.alt}
+            loading="lazy"
+            decoding="async"
+            data-pswp-item
+          />
+          {item.caption && (
+            <figcaption class="px-2 pt-1 text-center text-xs text-base-content/55">
+              {item.caption}
+            </figcaption>
+          )}
+        </figure>
+      ),
+    )}
+  </div>
+)}

@@ -1,0 +1,104 @@
+---
+import { render } from "astro:content";
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { siteConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { GalleryEntry } from "@/types/content";
+import { formatDate } from "@utils/date-utils";
+import { getAlbums, resolveGalleryCover } from "@utils/gallery-utils";
+import { url } from "@utils/url-utils";
+
+export async function getStaticPaths() {
+  const albums = await getAlbums();
+  return albums.map((album) => ({
+    params: { slug: album.data.slug },
+    props: { album },
+  }));
+}
+
+interface Props {
+  album: GalleryEntry;
+}
+
+const { album } = Astro.props;
+const { Content } = await render(album);
+const cover = await resolveGalleryCover(album);
+const backUrl = url("/gallery");
+---
+
+<MainGridLayout
+  title={album.data.title}
+  description={album.data.description || album.data.title}
+>
+  <div class="flex flex-col gap-4">
+    <header class="card-base overflow-hidden">
+      {cover && (
+        <div class="relative aspect-2/1 w-full overflow-hidden">
+          {typeof cover === "string" ? (
+            <img
+              src={cover}
+              alt={album.data.title}
+              class="h-full w-full object-cover"
+              loading="eager"
+            />
+          ) : (
+            <Image
+              src={cover}
+              alt={album.data.title}
+              class="h-full w-full object-cover"
+              loading="eager"
+            />
+          )}
+          <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
+        </div>
+      )}
+      <div class="p-5 md:p-6">
+        <a
+          href={backUrl}
+          class="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
+        >
+          <Icon name="lucide:arrow-left" class="size-4" />
+          {i18n(I18nKey.galleryBackToAlbums)}
+        </a>
+        <h1 class="mt-2 text-2xl font-bold md:text-3xl">{album.data.title}</h1>
+        {album.data.description && (
+          <p class="mt-2 max-w-3xl text-base-content/70">
+            {album.data.description}
+          </p>
+        )}
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-base-content/55">
+          {album.data.date && (
+            <span class="inline-flex items-center gap-1">
+              <Icon name="lucide:calendar-days" class="size-4" />
+              {formatDate(album.data.date, siteConfig.lang)}
+            </span>
+          )}
+          {album.data.location && (
+            <span class="inline-flex items-center gap-1">
+              <Icon name="lucide:map-pin" class="size-4" />
+              {album.data.location}
+            </span>
+          )}
+        </div>
+        {album.data.tags.length > 0 && (
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {album.data.tags.map((tag) => (
+              <span class="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
+
+    <section class="card-base p-4 md:p-6">
+      <div class="markdown-content">
+        <Content />
+      </div>
+    </section>
+  </div>
+</MainGridLayout>

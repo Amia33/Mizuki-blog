@@ -1,0 +1,23 @@
+---
+slug: "sample-album"
+title: "Sample Album"
+description: "A small sample gallery demonstrating the Gallery component and PhotoSwipe."
+date: 2026-12-18T00:00:00Z
+location: "Tokyo"
+tags:
+  - sample
+  - photos
+cover: "./cover.jpg"
+draft: false
+---
+
+import cover from "./cover.jpg";
+import body from "./body.jpg";
+import Gallery from "@components/Gallery.astro";
+
+<Gallery
+  images={[
+    { src: cover, alt: "Sample cover image", caption: "Cover image" },
+    { src: body, alt: "Sample body image", caption: "Body image" },
+  ]}
+/>

@@ -2,19 +2,20 @@
   import PhotoSwipeLightbox from "photoswipe/lightbox";
   import "photoswipe/style.css";
 
-  let lightbox: PhotoSwipeLightbox | null = null;
+  let lightboxes: PhotoSwipeLightbox[] = [];
 
-  function createPhotoSwipe() {
-    lightbox?.destroy();
-    lightbox = null;
+  function destroyLightboxes() {
+    for (const lightbox of lightboxes) lightbox.destroy();
+    lightboxes = [];
+  }
 
-    const images = document.querySelectorAll(
-      ".markdown-content img, #post-cover img",
-    );
-    if (images.length === 0) return;
-
-    lightbox = new PhotoSwipeLightbox({
-      gallery: ".markdown-content img, #post-cover img",
+  function createLightbox(
+    gallery: HTMLElement | HTMLElement[],
+    children?: HTMLElement[] | string,
+  ) {
+    const lightbox = new PhotoSwipeLightbox({
+      gallery,
+      ...(children ? { children } : {}),
       pswpModule: () => import("photoswipe"),
       padding: { top: 20, bottom: 20, left: 20, right: 20 },
       wheelToZoom: true,
@@ -36,11 +37,32 @@
     });
 
     lightbox.init();
+    lightboxes.push(lightbox);
+  }
+
+  function createPhotoSwipe() {
+    destroyLightboxes();
+
+    const defaultImages = Array.from(
+      document.querySelectorAll<HTMLImageElement>(
+        ".markdown-content img, #post-cover img",
+      ),
+    ).filter((image) => !image.closest("[data-pswp-gallery]"));
+
+    if (defaultImages.length > 0) {
+      createLightbox(defaultImages);
+    }
+
+    document
+      .querySelectorAll<HTMLElement>("[data-pswp-gallery]")
+      .forEach((container) => {
+        const images = Array.from(container.querySelectorAll("img"));
+        if (images.length > 0) {
+          createLightbox(container, images);
+        }
+      });
   }
 
   document.addEventListener("astro:page-load", createPhotoSwipe);
-  document.addEventListener("astro:before-swap", () => {
-    lightbox?.destroy();
-    lightbox = null;
-  });
+  document.addEventListener("astro:before-swap", destroyLightboxes);
 </script>
