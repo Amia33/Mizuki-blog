@@ -1,26 +1,39 @@
 ---
 import { render } from "astro:content";
 import { Icon } from "astro-icon/components";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import LastModifiedCard from "@components/misc/LastModifiedCard.astro";
 import PostImage from "@components/misc/PostImage.astro";
+import SeriesNav from "@components/misc/SeriesNav.astro";
 import PostMeta from "@components/PostMeta.astro";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import type { PostRemarkMeta } from "@/types/content";
 import type { PostPageProps } from "@/types/post";
-import { getSortedPosts } from "@utils/content-utils";
+import { getSeriesPosts, getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
-  return posts.map((entry, index) => ({
-    params: { slug: entry.data.slug },
-    props: {
-      entry,
-      prev: index > 0 ? posts[index - 1] : undefined,
-      next: index + 1 < posts.length ? posts[index + 1] : undefined,
-    },
-  }));
+  const standalone = posts.filter((post) => post.data.series.trim() === "");
+
+  return posts.map((entry) => {
+    const standaloneIndex = standalone.findIndex(
+      (post) => post.data.slug === entry.data.slug,
+    );
+    return {
+      params: { slug: entry.data.slug },
+      props: {
+        entry,
+        prev: standaloneIndex > 0 ? standalone[standaloneIndex - 1] : undefined,
+        next:
+          standaloneIndex >= 0 && standaloneIndex + 1 < standalone.length
+            ? standalone[standaloneIndex + 1]
+            : undefined,
+      },
+    };
+  });
 }
 
 type Props = PostPageProps;
@@ -31,6 +44,11 @@ const meta = remarkPluginFrontmatter as PostRemarkMeta;
 const words = Math.max(0, Math.round(Number(meta.words ?? 0)));
 const minutes = Math.max(1, Math.round(Number(meta.minutes ?? 1)));
 const hasCover = Boolean(entry.data.image);
+const seriesData = await getSeriesPosts(entry);
+const lastModified =
+  entry.data.updated && entry.data.updated > entry.data.published
+    ? entry.data.updated
+    : entry.data.published;
 ---
 
 <MainGridLayout
@@ -38,6 +56,9 @@ const hasCover = Boolean(entry.data.image);
   description={entry.data.description || entry.data.title}
   headings={headings}
   article={true}
+  isPostPage={true}
+  bannerTitle={entry.data.title}
+  currentPostCategory={entry.data.category}
 >
   <article
     id="post-container"
@@ -95,39 +116,59 @@ const hasCover = Boolean(entry.data.image);
     </div>
   </article>
 
-  <nav
-    aria-label={i18n(I18nKey.postNavigation)}
-    class="mt-4 flex flex-col justify-between gap-3 overflow-hidden md:flex-row"
-    data-pagefind-ignore
-  >
-    {prev ? (
-      <a href={getPostUrlBySlug(prev.data.slug)} class="post-nav-link group">
-        <Icon name="lucide:chevron-left" class="size-6 shrink-0 text-primary" />
-        <span class="min-w-0">
-          <span class="post-nav-label">{i18n(I18nKey.previous)}</span>
-          <span class="post-nav-title">{prev.data.title}</span>
-        </span>
-      </a>
-    ) : (
-      <span class="hidden flex-1 md:block" />
-    )}
+  {seriesData && (
+    <SeriesNav
+      seriesName={seriesData.seriesName}
+      posts={seriesData.posts}
+      currentSlug={entry.data.slug}
+    />
+  )}
 
-    {next ? (
-      <a
-        href={getPostUrlBySlug(next.data.slug)}
-        class="post-nav-link post-nav-link-next group"
-      >
-        <span class="min-w-0">
-          <span class="post-nav-label">{i18n(I18nKey.next)}</span>
-          <span class="post-nav-title">{next.data.title}</span>
-        </span>
-        <Icon
-          name="lucide:chevron-right"
-          class="size-6 shrink-0 text-primary"
-        />
-      </a>
-    ) : (
-      <span class="hidden flex-1 md:block" />
-    )}
-  </nav>
+  {siteConfig.post.showLastModified && (
+    <LastModifiedCard
+      date={lastModified}
+      thresholdDays={siteConfig.post.outdatedThresholdDays}
+    />
+  )}
+
+  {!seriesData && (
+    <nav
+      aria-label={i18n(I18nKey.postNavigation)}
+      class="mt-4 flex flex-col justify-between gap-3 overflow-hidden md:flex-row"
+      data-pagefind-ignore
+    >
+      {prev ? (
+        <a href={getPostUrlBySlug(prev.data.slug)} class="post-nav-link group">
+          <Icon
+            name="lucide:chevron-left"
+            class="size-6 shrink-0 text-primary"
+          />
+          <span class="min-w-0">
+            <span class="post-nav-label">{i18n(I18nKey.previous)}</span>
+            <span class="post-nav-title">{prev.data.title}</span>
+          </span>
+        </a>
+      ) : (
+        <span class="hidden flex-1 md:block" />
+      )}
+
+      {next ? (
+        <a
+          href={getPostUrlBySlug(next.data.slug)}
+          class="post-nav-link post-nav-link-next group"
+        >
+          <span class="min-w-0">
+            <span class="post-nav-label">{i18n(I18nKey.next)}</span>
+            <span class="post-nav-title">{next.data.title}</span>
+          </span>
+          <Icon
+            name="lucide:chevron-right"
+            class="size-6 shrink-0 text-primary"
+          />
+        </a>
+      ) : (
+        <span class="hidden flex-1 md:block" />
+      )}
+    </nav>
+  )}
 </MainGridLayout>

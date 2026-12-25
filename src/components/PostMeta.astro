@@ -15,6 +15,7 @@ const {
   tags,
   category,
   hideTagsForMobile = false,
+  hideTags = false,
   hideUpdateDate = false,
 } = Astro.props;
 const showUpdated =
@@ -49,26 +50,28 @@ const showUpdated =
     </a>
   </span>
 
-  <span
-    class:list={[
-      "meta-item",
-      { hidden: hideTagsForMobile, "md:inline-flex": hideTagsForMobile },
-    ]}
-  >
-    <Icon name="lucide:tags" class="size-4" />
-    <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      {tags.length > 0 ? (
-        tags.map((tag) => (
-          <a
-            href={getTagUrl(tag)}
-            class="link-hover -mx-1.5 -my-1 inline-flex items-center rounded-md px-1.5 py-1 no-underline hover:bg-base-200 hover:no-underline"
-          >
-            {tag.trim()}
-          </a>
-        ))
-      ) : (
-        <span>{i18n(I18nKey.noTags)}</span>
-      )}
+  {!hideTags && (
+    <span
+      class:list={[
+        "meta-item",
+        { hidden: hideTagsForMobile, "md:inline-flex": hideTagsForMobile },
+      ]}
+    >
+      <Icon name="lucide:tags" class="size-4" />
+      <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        {tags.length > 0 ? (
+          tags.map((tag) => (
+            <a
+              href={getTagUrl(tag)}
+              class="link-hover -mx-1.5 -my-1 inline-flex items-center rounded-md px-1.5 py-1 no-underline hover:bg-base-200 hover:no-underline"
+            >
+              {tag.trim()}
+            </a>
+          ))
+        ) : (
+          <span>{i18n(I18nKey.noTags)}</span>
+        )}
+      </span>
     </span>
-  </span>
+  )}
 </div>

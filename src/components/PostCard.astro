@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import type { PostCardProps } from "@/types/post";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import { getTagUrl } from "@utils/url-utils";
 import PostImage from "./misc/PostImage.astro";
 import PostMeta from "./PostMeta.astro";
 
@@ -18,12 +19,12 @@ const {
   category,
   image,
   description,
-  words,
-  minutes,
+  priority = 0,
   class: className,
   style,
 } = Astro.props;
 const hasCover = Boolean(image);
+const isPinned = priority > 0;
 ---
 
 <article class:list={["post-card", className]} style={style}>
@@ -33,12 +34,23 @@ const hasCover = Boolean(image);
       hasCover ? "md:pr-[calc(var(--post-cover-width)+1rem)]" : "md:pr-18",
     ]}
   >
-    <a
-      href={url}
-      class="block text-2xl font-bold leading-tight transition hover:text-primary"
-    >
-      {title}
-    </a>
+    <div class="flex items-start gap-2">
+      {isPinned && (
+        <span
+          class="post-card-pinned mt-1 inline-flex shrink-0"
+          title={i18n(I18nKey.pinned)}
+          aria-label={i18n(I18nKey.pinned)}
+        >
+          <Icon name="lucide:pin" class="size-4" />
+        </span>
+      )}
+      <a
+        href={url}
+        class="block text-2xl font-bold leading-tight transition hover:text-primary"
+      >
+        {title}
+      </a>
+    </div>
 
     <PostMeta
       class="mt-3"
@@ -46,7 +58,7 @@ const hasCover = Boolean(image);
       updated={updated}
       tags={tags}
       category={category}
-      hideTagsForMobile
+      hideTags
       hideUpdateDate
     />
 
@@ -54,15 +66,19 @@ const hasCover = Boolean(image);
       {description || i18n(I18nKey.noDescription)}
     </p>
 
-    <div class="mt-4 flex items-center gap-3 text-xs text-base-content/50">
-      <span>
-        {words} {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
-      </span>
-      <span aria-hidden="true">|</span>
-      <span>
-        {minutes}
-        {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-      </span>
+    <div class="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
+      {tags.length > 0 ? (
+        tags.map((tag) => (
+          <a
+            href={getTagUrl(tag)}
+            class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-2.5 py-1 font-medium transition"
+          >
+            {tag.trim()}
+          </a>
+        ))
+      ) : (
+        <span class="text-base-content/50">{i18n(I18nKey.noTags)}</span>
+      )}
     </div>
   </div>
 
@@ -70,7 +86,7 @@ const hasCover = Boolean(image);
     <a
       href={url}
       aria-label={title}
-      class="group relative m-4 aspect-video overflow-hidden rounded-box md:absolute md:top-1/2 md:right-3 md:m-0 md:w-(--post-cover-width) md:-translate-y-1/2"
+      class="group rounded-box relative m-4 aspect-video overflow-hidden md:absolute md:top-1/2 md:right-3 md:m-0 md:w-(--post-cover-width) md:-translate-y-1/2"
     >
       <PostImage
         src={image}
@@ -91,7 +107,7 @@ const hasCover = Boolean(image);
     <a
       href={url}
       aria-label={title}
-      class="hidden items-center justify-center rounded-box bg-base-200 p-3 text-primary transition hover:bg-base-300 active:scale-95 md:absolute md:inset-y-3 md:right-3 md:flex md:w-14"
+      class="rounded-box bg-base-200 text-primary hover:bg-base-300 hidden items-center justify-center p-3 transition active:scale-95 md:absolute md:inset-y-3 md:right-3 md:flex md:w-14"
     >
       <Icon name="lucide:chevron-right" class="size-6" />
     </a>

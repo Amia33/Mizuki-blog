@@ -1,0 +1,81 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { PostEntry } from "@/types/content";
+import { getPostUrlBySlug } from "@utils/url-utils";
+
+interface Props {
+  seriesName: string;
+  posts: PostEntry[];
+  currentSlug?: string;
+}
+
+const { seriesName, posts, currentSlug } = Astro.props;
+---
+
+{posts.length > 0 && (
+  <details class="series-nav" open data-pagefind-ignore>
+    <summary>
+      <Icon name="lucide:layers" class="size-4 shrink-0 text-primary" />
+      <span class="text-primary font-bold">
+        {i18n(I18nKey.seriesPartOf)}: {seriesName}
+      </span>
+      <span class="badge badge-ghost badge-sm ml-auto">
+        {posts.length} {i18n(I18nKey.postsCount)}
+      </span>
+      <Icon
+        name="lucide:chevron-down"
+        class="size-4 shrink-0 text-base-content/45"
+      />
+    </summary>
+    <ol class="flex flex-col p-2">
+      {posts.map((post, index) => {
+        const isCurrent = post.data.slug === currentSlug;
+        const partLabel = i18n(I18nKey.seriesPart).replace(
+          "{n}",
+          String(index + 1),
+        );
+        return (
+          <li>
+            {isCurrent ? (
+              <div
+                class="series-nav-item"
+                aria-current="page"
+                title={partLabel}
+              >
+                <span class="bg-primary/15 text-primary flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold">
+                  {index + 1}
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm font-bold">
+                  {post.data.title}
+                </span>
+                <span class="badge badge-primary badge-sm shrink-0">
+                  {i18n(I18nKey.seriesThisArticle)}
+                </span>
+              </div>
+            ) : (
+              <a
+                href={getPostUrlBySlug(post.data.slug)}
+                class="series-nav-item"
+                title={partLabel}
+                aria-label={`${partLabel}: ${post.data.title}`}
+              >
+                <span class="bg-base-200 text-primary flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold">
+                  {index + 1}
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm font-bold">
+                  {post.data.title}
+                </span>
+                <Icon
+                  name="lucide:chevron-right"
+                  class="size-4 shrink-0 text-base-content/40"
+                />
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </details>
+)}

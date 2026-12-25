@@ -1,0 +1,82 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getSeriesList } from "@utils/content-utils";
+import { getPostUrlBySlug } from "@utils/url-utils";
+
+const seriesList = await getSeriesList();
+---
+
+<MainGridLayout
+  title={i18n(I18nKey.series)}
+  description={i18n(I18nKey.allSeries)}
+>
+  <div class="card-base mb-4 p-6 md:p-8">
+    <div class="flex items-center gap-3">
+      <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
+        <Icon name="lucide:layers" class="size-6" />
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold md:text-3xl">{i18n(I18nKey.series)}</h1>
+        <p class="mt-1 text-sm text-base-content/60">
+          {i18n(I18nKey.allSeries)}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {seriesList.length > 0 ? (
+    <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      {seriesList.map((series) => (
+        <details class="series-nav" open>
+          <summary>
+            <span class="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+              <Icon name="lucide:layers" class="size-5" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-bold">{series.name}</span>
+              <span class="block text-xs text-base-content/50">
+                {series.count}{" "}
+                {i18n(
+                  series.count === 1 ? I18nKey.postCount : I18nKey.postsCount,
+                )}
+              </span>
+            </span>
+            <Icon
+              name="lucide:chevron-down"
+              class="size-4 shrink-0 text-base-content/45"
+            />
+          </summary>
+          <ol class="flex flex-col p-2">
+            {series.posts.map((post, index) => (
+              <li>
+                <a
+                  href={getPostUrlBySlug(post.data.slug)}
+                  class="series-nav-item"
+                  title={post.data.title}
+                >
+                  <span class="bg-base-200 text-primary flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold">
+                    {index + 1}
+                  </span>
+                  <span class="min-w-0 flex-1 truncate text-sm font-bold">
+                    {post.data.title}
+                  </span>
+                  <Icon
+                    name="lucide:chevron-right"
+                    class="size-4 shrink-0 text-base-content/40"
+                  />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ))}
+    </div>
+  ) : (
+    <p class="card-base p-8 text-center text-base-content/60">
+      {i18n(I18nKey.noSeries)}
+    </p>
+  )}
+</MainGridLayout>
