@@ -1,0 +1,178 @@
+---
+import { siteConfig } from "@/config";
+
+const wavesEnabled = siteConfig.banner.waves !== false;
+---
+
+{wavesEnabled && (
+  <div
+    id="header-waves"
+    class="pointer-events-none absolute inset-x-0 bottom-0 z-5 h-16 overflow-hidden"
+    aria-hidden="true"
+    data-pagefind-ignore
+  >
+    <canvas class="block h-full w-full" />
+  </div>
+)}
+
+<script>
+  import { WavesRenderer } from "@utils/waves-draw";
+
+  class WavesManager {
+    private canvas: HTMLCanvasElement;
+    private ctx: CanvasRenderingContext2D | null;
+    private renderer: WavesRenderer | null = null;
+    private resizeObserver: ResizeObserver | null = null;
+    private themeObserver: MutationObserver | null = null;
+    private reducedMotionQuery: MediaQueryList | null = null;
+    private reducedMotion = false;
+    private animationId: number | null = null;
+    private startTime = 0;
+    private lastFill = "";
+    private visible = true;
+
+    constructor(canvas: HTMLCanvasElement) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+    }
+
+    private measure() {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        dpr: window.devicePixelRatio || 1,
+      };
+    }
+
+    private readFillColor(): string {
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:absolute;width:0;height:0;visibility:hidden;background-color:var(--color-base-100)";
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color || getComputedStyle(document.body).backgroundColor;
+    }
+
+    private rebuild() {
+      if (!this.ctx) return;
+      const { width, height, dpr } = this.measure();
+      if (width <= 0 || height <= 0) return;
+      this.canvas.width = Math.max(1, Math.ceil(width * dpr));
+      this.canvas.height = Math.max(1, Math.ceil(height * dpr));
+      const color = this.readFillColor();
+      this.lastFill = color;
+      this.renderer = new WavesRenderer(this.ctx, width, height, dpr, color);
+      this.startTime = performance.now();
+      this.renderer.draw(performance.now(), this.startTime);
+    }
+
+    private animate = () => {
+      this.renderer?.draw(performance.now(), this.startTime);
+      if (!this.reducedMotion && this.visible) {
+        this.animationId = requestAnimationFrame(this.animate);
+      } else {
+        this.animationId = null;
+      }
+    };
+
+    private startAnimation() {
+      if (this.animationId !== null || this.reducedMotion || !this.visible) {
+        return;
+      }
+      this.animationId = requestAnimationFrame(this.animate);
+    }
+
+    private stopAnimation() {
+      if (this.animationId !== null) {
+        cancelAnimationFrame(this.animationId);
+        this.animationId = null;
+      }
+    }
+
+    start() {
+      this.rebuild();
+      this.reducedMotionQuery = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      );
+      this.reducedMotion = this.reducedMotionQuery.matches;
+      this.reducedMotionQuery.addEventListener("change", (event) => {
+        this.reducedMotion = event.matches;
+        if (this.reducedMotion) {
+          this.stopAnimation();
+          this.renderer?.draw(performance.now(), this.startTime);
+        } else {
+          this.startAnimation();
+        }
+      });
+
+      this.resizeObserver = new ResizeObserver(() => {
+        if (!this.ctx) return;
+        const { width, height, dpr } = this.measure();
+        if (width <= 0 || height <= 0) return;
+        this.canvas.width = Math.max(1, Math.ceil(width * dpr));
+        this.canvas.height = Math.max(1, Math.ceil(height * dpr));
+        if (this.renderer) {
+          this.renderer.setSize(width, height, dpr);
+          this.renderer.draw(performance.now(), this.startTime);
+        } else {
+          this.rebuild();
+        }
+      });
+      this.resizeObserver.observe(this.canvas);
+
+      this.themeObserver = new MutationObserver(() => {
+        const color = this.readFillColor();
+        if (color === this.lastFill) return;
+        this.lastFill = color;
+        this.renderer?.setFillColor(color);
+        this.renderer?.draw(performance.now(), this.startTime);
+      });
+      this.themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class", "data-theme", "style"],
+      });
+
+      document.addEventListener("visibilitychange", this.onVisibility);
+      this.visible = !document.hidden;
+      this.startAnimation();
+    }
+
+    private onVisibility = () => {
+      this.visible = !document.hidden;
+      if (this.visible) this.startAnimation();
+      else this.stopAnimation();
+    };
+
+    destroy() {
+      this.stopAnimation();
+      this.resizeObserver?.disconnect();
+      this.themeObserver?.disconnect();
+      document.removeEventListener("visibilitychange", this.onVisibility);
+      this.renderer = null;
+      this.ctx = null;
+    }
+  }
+
+  let manager: WavesManager | null = null;
+
+  function initBannerWaves() {
+    manager?.destroy();
+    manager = null;
+    const container = document.getElementById("header-waves");
+    const canvas = container?.querySelector<HTMLCanvasElement>("canvas");
+    if (!container || !canvas) return;
+    manager = new WavesManager(canvas);
+    manager.start();
+  }
+
+  function destroyBannerWaves() {
+    manager?.destroy();
+    manager = null;
+  }
+
+  document.addEventListener("astro:page-load", initBannerWaves);
+  document.addEventListener("astro:before-swap", destroyBannerWaves);
+  if (document.readyState !== "loading") initBannerWaves();
+</script>

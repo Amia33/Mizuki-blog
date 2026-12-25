@@ -1,0 +1,52 @@
+---
+import { siteConfig } from "@/config";
+---
+
+<div
+  class="banner-home-text pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
+  data-pagefind-ignore
+>
+  <div class="pointer-events-auto max-w-4xl text-center">
+    <h1 class="banner-title text-3xl font-bold text-white drop-shadow-lg md:text-5xl">
+      {siteConfig.title}
+    </h1>
+    <p
+      id="banner-subtitle"
+      class="banner-subtitle mt-3 text-base text-white/90 drop-shadow md:text-2xl"
+      data-text={siteConfig.subtitle}
+    >
+      {siteConfig.subtitle}
+    </p>
+  </div>
+</div>
+
+<script>
+  import Typed from "typed.js";
+
+  type TypedElement = HTMLElement & { __typedInstance?: Typed };
+
+  document.addEventListener("astro:page-load", () => {
+    const element = document.getElementById(
+      "banner-subtitle",
+    ) as TypedElement | null;
+    if (!element) return;
+
+    const text = element.dataset.text ?? "";
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      element.textContent = text;
+      return;
+    }
+    if (element.__typedInstance) return;
+
+    element.textContent = "";
+    element.__typedInstance = new Typed(element, {
+      strings: [text],
+      typeSpeed: 80,
+      backSpeed: 40,
+      backDelay: 2200,
+      loop: true,
+      showCursor: true,
+      cursorChar: "_",
+    });
+  });
+</script>
