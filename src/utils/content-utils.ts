@@ -118,9 +118,11 @@ export async function getTagList(): Promise<Tag[]> {
       countMap[tag] = (countMap[tag] ?? 0) + 1;
     }
   }
-  const keys = Object.keys(countMap).sort((a, b) =>
-    a.toLowerCase().localeCompare(b.toLowerCase()),
-  );
+  const keys = Object.keys(countMap).sort((a, b) => {
+    const countDiff = (countMap[b] ?? 0) - (countMap[a] ?? 0);
+    if (countDiff !== 0) return countDiff;
+    return a.toLowerCase().localeCompare(b.toLowerCase());
+  });
   return keys.map((key) => ({ name: key, count: countMap[key] ?? 0 }));
 }
 
