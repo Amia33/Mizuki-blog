@@ -3,6 +3,8 @@ import "../styles/global.css";
 import "katex/dist/katex.min.css";
 import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
+import CloudflareAnalytics from "@components/analytics/CloudflareAnalytics.astro";
+import GoogleAnalytics from "@components/analytics/GoogleAnalytics.astro";
 import { siteConfig } from "@/config";
 import type { BaseHeadProps } from "@/types/layout";
 
@@ -70,3 +72,5 @@ const siteTitle = siteConfig.title;
 {ogImage && <meta property="og:image" content={ogImage} />}
 
 <meta name="twitter:card" content="summary_large_image" />
+<GoogleAnalytics />
+<CloudflareAnalytics />

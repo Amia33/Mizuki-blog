@@ -1,0 +1,15 @@
+---
+import { analyticsConfig } from "@/config";
+
+const token = analyticsConfig.cloudflareAnalyticsToken?.trim();
+const beaconConfig = JSON.stringify({ token });
+---
+
+{token && (
+  <script
+    is:inline
+    defer
+    src="https://static.cloudflareinsights.com/beacon.min.js"
+    data-cf-beacon={beaconConfig}
+  />
+)}

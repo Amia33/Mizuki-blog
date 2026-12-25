@@ -1,0 +1,28 @@
+---
+import { analyticsConfig } from "@/config";
+
+const trackingId = analyticsConfig.googleAnalyticsId?.trim();
+---
+
+{trackingId && (
+  <>
+    <script
+      is:inline
+      async
+      src={`https://www.googletagmanager.com/gtag/js?id=${trackingId}`}
+    />
+    <script is:inline define:vars={{ trackingId }}>
+      window.dataLayer = window.dataLayer || [];
+      window.gtag =
+        window.gtag ||
+        function () {
+          window.dataLayer.push(arguments);
+        };
+      window.gtag("js", new Date());
+      if (!window.__gaConfigured) {
+        window.gtag("config", trackingId);
+        window.__gaConfigured = true;
+      }
+    </script>
+  </>
+)}
