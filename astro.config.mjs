@@ -21,6 +21,7 @@ import { satteriEmailProtection } from "./src/plugins/satteri-email-protection.t
 const translations = { "en-US": enUS, "ja-JP": jaJP, "zh-TW": zhTW };
 const texts = translations[siteLang] ?? enUS;
 const site = "https://446256.xyz";
+const buildNodeVersion = process.version;
 
 // https://astro.build/config
 export default defineConfig({
@@ -80,6 +81,9 @@ export default defineConfig({
   ],
   adapter: cloudflare(),
   vite: {
+    define: {
+      __BUILD_NODE_VERSION__: JSON.stringify(buildNodeVersion),
+    },
     plugins: [tailwindcss()],
   },
 });

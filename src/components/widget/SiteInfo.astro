@@ -15,7 +15,10 @@ const { class: className, style, widgetConfig } = Astro.props;
 const blogVersion = pkg.version ?? "unknown";
 const generatorVersion = Astro.generator?.match(/v?([\d.]+)/)?.[1];
 const astroVersion = generatorVersion ?? "unknown";
-const nodeVersion = process.version;
+const nodeVersion =
+  typeof __BUILD_NODE_VERSION__ === "string"
+    ? __BUILD_NODE_VERSION__
+    : process.version;
 const packageManager = pkg.packageManager ?? "";
 const pnpmVersion =
   packageManager.match(/pnpm@([\d.]+)/)?.[1] != null
