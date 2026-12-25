@@ -1,22 +1,25 @@
 ---
-import type { StylableProps } from "@/types/common";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getTagList } from "@utils/content-utils";
-import { getTagUrl } from "@utils/url-utils";
+import { getTagUrl, url } from "@utils/url-utils";
+import type { WidgetComponentProps } from "@/types/component";
 import WidgetLayout from "./WidgetLayout.astro";
 
-type Props = StylableProps;
+type Props = WidgetComponentProps;
 
-const { class: className, style } = Astro.props;
+const { class: className, style, widgetConfig } = Astro.props;
 const tags = await getTagList();
-const isCollapsed = tags.length >= 20;
+const threshold = widgetConfig?.specificConfig?.collapseThreshold ?? 20;
+const isCollapsed = tags.length >= threshold;
 ---
 
 <WidgetLayout
   name={i18n(I18nKey.tags)}
   id="tags"
   isCollapsed={isCollapsed}
+  showTitle={widgetConfig?.showTitle !== false}
+  moreHref={url("/tags")}
   class={className}
   style={style}
 >
@@ -25,7 +28,7 @@ const isCollapsed = tags.length >= 20;
       <a
         href={getTagUrl(tag.name)}
         aria-label={i18n(I18nKey.viewTagPosts, { tag: tag.name })}
-        class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium transition"
+        class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition"
       >
         {tag.name}
       </a>

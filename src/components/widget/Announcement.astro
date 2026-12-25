@@ -1,0 +1,109 @@
+---
+import { Icon } from "astro-icon/components";
+import AnnouncementContent from "../../content/announcement/index.mdx";
+import AnnouncementRaw from "../../content/announcement/index.mdx?raw";
+import { announcementConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDateTime } from "@utils/date-utils";
+import { url } from "@utils/url-utils";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+
+const frontmatter =
+  AnnouncementRaw.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+function readDate(key: string): Date | undefined {
+  const raw = frontmatter
+    .match(new RegExp(`^${key}:\\s*(.+?)\\s*$`, "m"))?.[1]
+    ?.replace(/^["']|["']$/g, "");
+  if (!raw) return undefined;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+const published = readDate("published");
+const updated = readDate("updated");
+const hasPublished = published instanceof Date;
+const hasUpdated = updated instanceof Date;
+
+const title = announcementConfig.title || i18n(I18nKey.announcement);
+const link = announcementConfig.link;
+const linkText = link?.text || i18n(I18nKey.announcementLearnMore);
+---
+
+<WidgetLayout
+  name={title}
+  id="announcement"
+  showTitle={widgetConfig?.showTitle !== false}
+  class={className}
+  style={style}
+>
+  <div class="announcement-content">
+    <div class="markdown-content text-sm leading-relaxed">
+      <AnnouncementContent />
+    </div>
+
+    {(hasPublished || hasUpdated) && (
+      <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/50">
+        {hasPublished && published && (
+          <span>
+            {i18n(I18nKey.announcementPublished)}:
+            <time datetime={published.toISOString()} class="ml-1">
+              {formatDateTime(published)}
+            </time>
+          </span>
+        )}
+        {hasUpdated && updated && (
+          <span>
+            {i18n(I18nKey.announcementUpdated)}:
+            <time datetime={updated.toISOString()} class="ml-1">
+              {formatDateTime(updated)}
+            </time>
+          </span>
+        )}
+      </div>
+    )}
+
+    <div class="mt-3 flex items-center justify-between gap-3">
+      <div>
+        {link?.enable && link.url && (
+          <a
+            href={link.external ? link.url : url(link.url)}
+            target={link.external ? "_blank" : undefined}
+            rel={link.external ? "noopener noreferrer" : undefined}
+            class="btn btn-primary btn-xs"
+          >
+            {linkText}
+          </a>
+        )}
+      </div>
+      {announcementConfig.closable && (
+        <button
+          type="button"
+          data-announcement-close
+          aria-label={i18n(I18nKey.announcementClose)}
+          class="btn btn-ghost btn-xs btn-circle"
+        >
+          <Icon name="lucide:x" class="size-4" />
+        </button>
+      )}
+    </div>
+  </div>
+</WidgetLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-announcement-close]")
+      .forEach((button) => {
+        if (button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+        button.addEventListener("click", () => {
+          button.closest<HTMLElement>("[data-widget]")?.remove();
+        });
+      });
+  });
+</script>

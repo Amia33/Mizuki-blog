@@ -1,0 +1,105 @@
+---
+import Announcement from "@components/widget/Announcement.astro";
+import Calendar from "@components/widget/Calendar.astro";
+import Categories from "@components/widget/Categories.astro";
+import LatestTimeline from "@components/widget/LatestTimeline.astro";
+import Profile from "@components/widget/Profile.astro";
+import SiteInfo from "@components/widget/SiteInfo.astro";
+import SiteStats from "@components/widget/SiteStats.astro";
+import Tags from "@components/widget/Tags.astro";
+import TOC from "@components/widget/TOC.astro";
+import { sidebarConfig } from "@/config";
+import type { SidebarProps } from "@/types/component";
+import type { WidgetComponentType } from "@/types/sidebar";
+import {
+  getVisibleMobileWidgets,
+  getVisibleWidgets,
+} from "@utils/sidebar-utils";
+
+type Props = SidebarProps;
+
+const {
+  side = "left",
+  headings = [],
+  isPostPage = false,
+  tocVisible = true,
+  class: className,
+} = Astro.props;
+
+const componentMap: Record<WidgetComponentType, typeof Profile> = {
+  profile: Profile,
+  announcement: Announcement,
+  categories: Categories,
+  tags: Tags,
+  sidebarToc: TOC,
+  stats: SiteStats,
+  calendar: Calendar,
+  siteInfo: SiteInfo,
+  latestTimeline: LatestTimeline,
+};
+
+const isBottom = side === "bottom";
+const bottomWidgets = isBottom
+  ? getVisibleMobileWidgets(
+      sidebarConfig.mobileBottomComponents,
+      isPostPage,
+      tocVisible,
+    )
+  : [];
+const widgets = isBottom
+  ? []
+  : getVisibleWidgets(
+      side === "right"
+        ? sidebarConfig.rightComponents
+        : sidebarConfig.leftComponents,
+      side,
+      isPostPage,
+      tocVisible,
+    );
+const topWidgets = widgets.filter(
+  (widget) => (widget.position ?? "top") === "top",
+);
+const stickyWidgets = widgets.filter((widget) => widget.position === "sticky");
+---
+
+{side === "bottom" ? (
+  <div class:list={[className, "flex flex-col gap-4"]}>
+    {bottomWidgets.map((widgetConfig) => {
+      const Component = componentMap[widgetConfig.type];
+      return (
+        <Component
+          widgetConfig={widgetConfig}
+          headings={headings}
+          isPostPage={isPostPage}
+        />
+      );
+    })}
+  </div>
+) : (
+  <div class:list={[className, "flex flex-col gap-4"]} data-pagefind-ignore>
+    {topWidgets.map((widgetConfig) => {
+      const Component = componentMap[widgetConfig.type];
+      return (
+        <Component
+          widgetConfig={widgetConfig}
+          headings={headings}
+          isPostPage={isPostPage}
+        />
+      );
+    })}
+    {stickyWidgets.length > 0 && (
+      <div class="sticky top-(--sticky-top) flex flex-col gap-4">
+        {stickyWidgets.map((widgetConfig) => {
+          const Component = componentMap[widgetConfig.type];
+          return (
+            <Component
+              widgetConfig={widgetConfig}
+              headings={headings}
+              isPostPage={isPostPage}
+            />
+          );
+        })}
+      </div>
+    )}
+  </div>
+)}

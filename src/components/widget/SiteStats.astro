@@ -1,0 +1,104 @@
+---
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import {
+  getCategoryList,
+  getPostStats,
+  getSortedPosts,
+  getTagList,
+} from "@utils/content-utils";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+
+const posts = await getSortedPosts();
+const categories = await getCategoryList();
+const tags = await getTagList();
+const stats = await Promise.all(posts.map(async (post) => getPostStats(post)));
+const totalWords = stats.reduce((sum, item) => sum + item.words, 0);
+
+const startDate = new Date(siteConfig.siteStartDate);
+const now = Date.now();
+const runningDays = Number.isNaN(startDate.getTime())
+  ? 0
+  : Math.max(0, Math.ceil((now - startDate.getTime()) / 86_400_000));
+
+let latestActivity: Date | null = null;
+for (const post of posts) {
+  const candidate =
+    post.data.updated && post.data.updated > post.data.published
+      ? post.data.updated
+      : post.data.published;
+  if (!latestActivity || candidate > latestActivity) {
+    latestActivity = candidate;
+  }
+}
+const lastUpdateDays = latestActivity
+  ? Math.max(0, Math.floor((now - latestActivity.getTime()) / 86_400_000))
+  : null;
+
+const items = [
+  {
+    icon: "lucide:file-text",
+    label: i18n(I18nKey.siteStatsPostCount),
+    value: String(posts.length),
+  },
+  {
+    icon: "lucide:folder",
+    label: i18n(I18nKey.siteStatsCategoryCount),
+    value: String(categories.length),
+  },
+  {
+    icon: "lucide:tags",
+    label: i18n(I18nKey.siteStatsTagCount),
+    value: String(tags.length),
+  },
+  {
+    icon: "lucide:type",
+    label: i18n(I18nKey.siteStatsTotalWords),
+    value: totalWords.toLocaleString(siteConfig.lang),
+  },
+  {
+    icon: "lucide:calendar-days",
+    label: i18n(I18nKey.siteStatsRunningDays),
+    value: `${runningDays} ${i18n(I18nKey.siteStatsDays)}`,
+  },
+  {
+    icon: "lucide:refresh-cw",
+    label: i18n(I18nKey.siteStatsLastUpdate),
+    value:
+      lastUpdateDays === null
+        ? i18n(I18nKey.noData)
+        : lastUpdateDays === 0
+          ? i18n(I18nKey.today)
+          : `${lastUpdateDays} ${i18n(I18nKey.siteStatsDaysAgo)}`,
+  },
+];
+---
+
+<WidgetLayout
+  name={i18n(I18nKey.siteStats)}
+  id="site-stats"
+  showTitle={widgetConfig?.showTitle !== false}
+  class={className}
+  style={style}
+>
+  <div class="flex flex-col gap-1">
+    {items.map((item) => (
+      <div class="flex items-center justify-between gap-2 px-3 py-1.5">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <Icon name={item.icon} class="size-4 shrink-0 text-primary" />
+          <span class="truncate text-sm text-base-content/70">
+            {item.label}
+          </span>
+        </div>
+        <span class="shrink-0 text-sm font-bold">{item.value}</span>
+      </div>
+    ))}
+  </div>
+</WidgetLayout>

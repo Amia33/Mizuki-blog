@@ -1,3 +1,8 @@
+declare module "*.mdx?raw" {
+  const content: string;
+  export default content;
+}
+
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;
 
 declare namespace App {

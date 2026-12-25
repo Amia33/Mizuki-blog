@@ -1,12 +1,13 @@
 ---
 import { siteConfig } from "@/config";
-import type { TOCProps } from "@/types/component";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import type { TOCProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
 
 type Props = TOCProps;
 
-const { headings = [], class: className } = Astro.props;
+const { headings = [], class: className, widgetConfig } = Astro.props;
 const maxLevel = siteConfig.toc.depth;
 
 let minDepth = 10;
@@ -24,51 +25,54 @@ const tocHeadings = visibleHeadings.map((heading) => ({
   ...heading,
   number: heading.depth === minDepth ? ++topLevelNumber : undefined,
 }));
+
+const showToc = siteConfig.toc.enable && visibleHeadings.length > 0;
 ---
 
-{visibleHeadings.length > 0 && (
-  <nav
-    id="toc"
-    aria-label={i18n(I18nKey.tocLabel)}
-    data-pagefind-ignore
-    class:list={[
-      "card-base sticky top-(--sticky-top) max-h-[calc(100vh-var(--sticky-top)-2rem)] overflow-y-auto bg-base-100/90 p-3 backdrop-blur",
-      className,
-    ]}
+{showToc && (
+  <WidgetLayout
+    name={i18n(I18nKey.tocContents)}
+    id="sidebar-toc"
+    showTitle={widgetConfig?.showTitle !== false}
+    class={className}
   >
-    <div class="mb-2 px-2 text-xs font-bold uppercase tracking-wide text-base-content/50">
-      {i18n(I18nKey.tocContents)}
-    </div>
-    <div class="flex flex-col gap-1">
-      {tocHeadings.map((heading) => (
-        <a
-          href={`#${heading.slug}`}
-          data-toc-link
-          class="row-link flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-base-content/65 aria-current:bg-base-200 aria-current:font-medium aria-current:text-primary"
-        >
-          <span
-            class:list={[
-              "flex size-5 shrink-0 items-center justify-center rounded-md text-xs font-bold",
-              {
-                "bg-primary/15 text-primary": heading.depth === minDepth,
-                "ml-4": heading.depth === minDepth + 1,
-                "ml-8": heading.depth >= minDepth + 2,
-              },
-            ]}
+    <nav
+      id="toc"
+      aria-label={i18n(I18nKey.tocLabel)}
+      data-pagefind-ignore
+      class="max-h-[calc(100vh-var(--sticky-top)-12rem)] overflow-y-auto"
+    >
+      <div class="flex flex-col gap-1">
+        {tocHeadings.map((heading) => (
+          <a
+            href={`#${heading.slug}`}
+            data-toc-link
+            class="row-link flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-base-content/65 aria-current:bg-base-200 aria-current:font-medium aria-current:text-primary"
           >
-            {heading.number}
-            {heading.depth === minDepth + 1 && (
-              <span class="bg-base-300 size-2 rounded-[0.1875rem]" />
-            )}
-            {heading.depth >= minDepth + 2 && (
-              <span class="bg-base-300 size-1.5 rounded-sm" />
-            )}
-          </span>
-          <span class="min-w-0">{heading.text}</span>
-        </a>
-      ))}
-    </div>
-  </nav>
+            <span
+              class:list={[
+                "flex size-5 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                {
+                  "bg-primary/15 text-primary": heading.depth === minDepth,
+                  "ml-4": heading.depth === minDepth + 1,
+                  "ml-8": heading.depth >= minDepth + 2,
+                },
+              ]}
+            >
+              {heading.number}
+              {heading.depth === minDepth + 1 && (
+                <span class="bg-base-300 size-2 rounded-[0.1875rem]" />
+              )}
+              {heading.depth >= minDepth + 2 && (
+                <span class="bg-base-300 size-1.5 rounded-sm" />
+              )}
+            </span>
+            <span class="min-w-0">{heading.text}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
+  </WidgetLayout>
 )}
 
 <script>

@@ -1,0 +1,225 @@
+---
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getSortedPosts } from "@utils/content-utils";
+import { formatMonthDay, getSiteTimezone } from "@utils/date-utils";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import type { PostEntry } from "@/types/content";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+
+const showHeatmap = widgetConfig?.specificConfig?.calendar?.showHeatmap ?? true;
+const timezone = getSiteTimezone();
+const datePartsFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: timezone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function getDateParts(date: Date) {
+  const parts = datePartsFormatter.formatToParts(date);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  const year = Number(values.year);
+  const month = Number(values.month);
+  const day = Number(values.day);
+  return { year, month, day, key: `${year}-${values.month}-${values.day}` };
+}
+
+const nowParts = getDateParts(new Date());
+const displayYear = nowParts.year;
+const displayMonth = nowParts.month;
+const monthLabel = new Intl.DateTimeFormat(siteConfig.lang, {
+  year: "numeric",
+  month: "long",
+  timeZone: timezone,
+}).format(new Date(Date.UTC(displayYear, displayMonth - 1, 15, 12)));
+
+const weekdayFormatter = new Intl.DateTimeFormat(siteConfig.lang, {
+  weekday: "narrow",
+  timeZone: "UTC",
+});
+const weekDays = Array.from({ length: 7 }, (_, index) =>
+  weekdayFormatter.format(new Date(Date.UTC(2023, 0, 1 + index))),
+);
+const weekDayTitles = Array.from({ length: 7 }, (_, index) =>
+  new Intl.DateTimeFormat(siteConfig.lang, {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2023, 0, 1 + index))),
+);
+
+const daysInMonth = new Date(
+  Date.UTC(displayYear, displayMonth, 0),
+).getUTCDate();
+const firstWeekday = new Date(
+  Date.UTC(displayYear, displayMonth - 1, 1),
+).getUTCDay();
+
+const posts = await getSortedPosts();
+const postDateMap = new Map<string, PostEntry[]>();
+for (const post of posts) {
+  const parts = getDateParts(post.data.published);
+  const list = postDateMap.get(parts.key) ?? [];
+  list.push(post);
+  postDateMap.set(parts.key, list);
+}
+
+const monthPosts = posts
+  .filter((post) => {
+    const parts = getDateParts(post.data.published);
+    return parts.year === displayYear && parts.month === displayMonth;
+  })
+  .sort((a, b) => a.data.published.getTime() - b.data.published.getTime());
+
+const calendarCells: Array<{
+  day: number | null;
+  key?: string;
+  posts: PostEntry[];
+}> = [];
+for (let i = 0; i < firstWeekday; i += 1) {
+  calendarCells.push({ day: null, posts: [] });
+}
+for (let day = 1; day <= daysInMonth; day += 1) {
+  const key = `${displayYear}-${String(displayMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  calendarCells.push({ day, key, posts: postDateMap.get(key) ?? [] });
+}
+
+const heatmapData = Array.from({ length: 12 }, () =>
+  Array.from({ length: 4 }, () => 0),
+);
+for (const post of posts) {
+  const parts = getDateParts(post.data.published);
+  if (parts.year !== displayYear) continue;
+  const week = Math.min(Math.floor((parts.day - 1) / 7), 3);
+  heatmapData[parts.month - 1]![week]! += 1;
+}
+const heatmapLevels = [0, 0.45, 0.65, 0.85, 1];
+---
+
+<WidgetLayout
+  name={i18n(I18nKey.calendar)}
+  id="calendar-widget"
+  showTitle={widgetConfig?.showTitle !== false}
+  class={className}
+  style={style}
+>
+  <div class="calendar-widget">
+    <div class="mb-2 flex items-center justify-between gap-2 px-1">
+      <span class="text-sm font-bold">{monthLabel}</span>
+      <span class="text-xs text-base-content/45">{displayYear}</span>
+    </div>
+
+    <div class="mb-1 grid grid-cols-7 gap-1">
+      {weekDays.map((day, index) => (
+        <div
+          class="text-center text-[0.65rem] font-medium text-base-content/45"
+          title={weekDayTitles[index]}
+        >
+          {day}
+        </div>
+      ))}
+    </div>
+
+    <div class="grid grid-cols-7 gap-1">
+      {calendarCells.map((cell) =>
+        cell.day === null ? (
+          <span class="h-8" aria-hidden="true" />
+        ) : cell.posts.length > 0 ? (
+          <a
+            href={getPostUrlBySlug(cell.posts[0]!.data.slug)}
+            class:list={[
+              "btn btn-ghost h-8 min-h-0 justify-center rounded-md px-0 text-xs font-medium text-primary hover:bg-primary/10",
+              { "bg-primary/10": cell.key === nowParts.key },
+            ]}
+            title={cell.posts.map((post) => post.data.title).join(", ")}
+            aria-label={cell.posts.map((post) => post.data.title).join(", ")}
+          >
+            {cell.day}
+          </a>
+        ) : (
+          <span
+            class:list={[
+              "flex h-8 items-center justify-center rounded-md text-xs text-base-content/55",
+              {
+                "bg-base-200 font-bold text-base-content":
+                  cell.key === nowParts.key,
+              },
+            ]}
+          >
+            {cell.day}
+          </span>
+        ),
+      )}
+    </div>
+
+    {showHeatmap && (
+      <div class="mt-4 border-t border-base-300 pt-3">
+        <div class="mb-1 grid grid-cols-12 gap-0.5">
+          {Array.from({ length: 12 }, (_, index) => (
+            <span class="text-center text-[0.6rem] text-base-content/40">
+              {index + 1}
+            </span>
+          ))}
+        </div>
+        <div class="grid grid-cols-12 gap-0.5">
+          {Array.from({ length: 4 }, (_, week) =>
+            Array.from({ length: 12 }, (_, month) => {
+              const count = heatmapData[month]?.[week] ?? 0;
+              const level = Math.min(count, 4);
+              return (
+                <span
+                  class:list={[
+                    "h-2 rounded-[0.15rem]",
+                    count === 0 ? "bg-base-300" : "bg-primary",
+                  ]}
+                  style={
+                    count === 0 ? undefined : `opacity:${heatmapLevels[level]}`
+                  }
+                  title={i18n(I18nKey.calendarHeatmapWeek, {
+                    month: month + 1,
+                    week: week + 1,
+                    count,
+                  })}
+                  aria-label={i18n(I18nKey.calendarHeatmapWeek, {
+                    month: month + 1,
+                    week: week + 1,
+                    count,
+                  })}
+                />
+              );
+            }),
+          )}
+        </div>
+      </div>
+    )}
+
+    {monthPosts.length > 0 && (
+      <div class="mt-4 flex flex-col gap-1 border-t border-base-300 pt-3">
+        {monthPosts.slice(0, 6).map((post) => (
+          <a
+            href={getPostUrlBySlug(post.data.slug)}
+            class="row-link flex items-center gap-2 rounded-lg px-2 py-1 text-xs"
+          >
+            <Icon
+              name="lucide:file-text"
+              class="size-3.5 shrink-0 text-primary"
+            />
+            <span class="min-w-0 flex-1 truncate">{post.data.title}</span>
+            <span class="shrink-0 text-base-content/45">
+              {formatMonthDay(post.data.published)}
+            </span>
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+</WidgetLayout>

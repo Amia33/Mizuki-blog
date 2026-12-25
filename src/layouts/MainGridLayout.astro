@@ -2,12 +2,15 @@
 import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 import BackToTop from "@components/BackToTop.astro";
+import BannerHomeText from "@components/BannerHomeText.astro";
+import BannerWaves from "@components/BannerWaves.astro";
+import CategoryBar from "@components/CategoryBar.astro";
 import Footer from "@components/Footer.astro";
+import SidebarColumn from "@components/layout/SidebarColumn.astro";
 import Navbar from "@components/Navbar.astro";
-import SideBar from "@components/widget/SideBar.astro";
-import TOC from "@components/widget/TOC.astro";
-import { siteConfig } from "@/config";
+import { sidebarConfig, siteConfig } from "@/config";
 import type { MainGridLayoutProps } from "@/types/layout";
+import { getSidebarState } from "@utils/sidebar-utils";
 import Layout from "./Layout.astro";
 
 type Props = MainGridLayoutProps;
@@ -17,8 +20,11 @@ const {
   description = siteConfig.description,
   image,
   isHome = false,
+  isPostPage = false,
   headings = [],
   article = false,
+  bannerTitle,
+  currentPostCategory = "",
 } = Astro.props;
 
 const bannerEnabled = siteConfig.banner.enable;
@@ -29,7 +35,20 @@ const contentTopClass = bannerEnabled
     : "pt-[calc(35vh_-_3.5rem)]"
   : "pt-[5.5rem]";
 const creditUrl = siteConfig.banner.credit.url;
-const hasToc = siteConfig.toc.enable && headings.length > 0;
+
+const tocVisible = siteConfig.toc.enable && headings.length > 0;
+const sidebarState = getSidebarState(sidebarConfig, isPostPage, tocVisible);
+const hasLeft = sidebarState.hasLeft;
+const hasRight = sidebarState.hasRight;
+
+const gridClass =
+  hasLeft && hasRight
+    ? "md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] xl:grid-cols-[var(--sidebar-width)_minmax(0,1fr)_var(--right-sidebar-width)]"
+    : hasLeft
+      ? "md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
+      : hasRight
+        ? "xl:grid-cols-[minmax(0,1fr)_var(--right-sidebar-width)]"
+        : "";
 ---
 
 <Layout title={title} description={description} image={image} article={article}>
@@ -49,7 +68,19 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
           style={`object-position: ${siteConfig.banner.position}`}
           loading={isHome ? "eager" : "lazy"}
         />
-        <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-base-100/10 via-transparent to-base-100/70" />
+        <div class="pointer-events-none absolute inset-0 z-2 bg-linear-to-b from-base-100/10 via-transparent to-base-100/70" />
+        {siteConfig.banner.waves !== false && <BannerWaves />}
+        {isHome && <BannerHomeText />}
+        {bannerTitle && (
+          <div
+            class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
+            data-pagefind-ignore
+          >
+            <p class="banner-post-title max-w-4xl text-center text-2xl font-bold text-white drop-shadow-lg md:text-4xl">
+              {bannerTitle}
+            </p>
+          </div>
+        )}
         {siteConfig.banner.credit.enable &&
           (creditUrl ? (
             <a
@@ -57,7 +88,7 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
               target="_blank"
               rel="noopener noreferrer"
               data-pagefind-ignore
-              class="banner-credit banner-credit-link group"
+              class="banner-credit banner-credit-link group z-20"
             >
               <Icon name="lucide:copyright" class="size-3.5" />
               {siteConfig.banner.credit.text}
@@ -67,7 +98,7 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
               />
             </a>
           ) : (
-            <div data-pagefind-ignore class="banner-credit">
+            <div data-pagefind-ignore class="banner-credit z-20">
               <Icon name="lucide:copyright" class="size-3.5" />
               {siteConfig.banner.credit.text}
             </div>
@@ -87,23 +118,55 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
         contentTopClass,
       ]}
     >
-      <div class="relative grid gap-4 lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-        <SideBar class="order-2 lg:order-1" />
-        <main id="content" class="order-1 min-w-0 lg:order-2">
+      <div class:list={["grid gap-4", gridClass]}>
+        {hasLeft && (
+          <SidebarColumn
+            side="left"
+            headings={headings}
+            isPostPage={isPostPage}
+            tocVisible={tocVisible}
+            class="hidden md:flex"
+          />
+        )}
+
+        <main id="content" class="min-w-0">
+          {siteConfig.categoryBar && (
+            <CategoryBar
+              currentPostCategory={currentPostCategory}
+              isPostPage={isPostPage}
+            />
+          )}
+          {isHome && !bannerEnabled && (
+            <div class="mb-4 px-1">
+              <h1 class="text-2xl font-bold md:text-3xl">{siteConfig.title}</h1>
+              <p class="mt-1 text-sm text-base-content/60">
+                {siteConfig.subtitle}
+              </p>
+            </div>
+          )}
           <slot />
-          <Footer class="hidden lg:block" />
         </main>
-        {hasToc ? (
-          <aside class="absolute inset-y-0 left-full ml-4 hidden w-(--toc-width) 2xl:block">
-            <TOC headings={headings} />
-          </aside>
-        ) : (
-          <div id="toc" class="hidden" />
+
+        {hasRight && (
+          <SidebarColumn
+            side="right"
+            headings={headings}
+            isPostPage={isPostPage}
+            tocVisible={tocVisible}
+            class="hidden xl:flex"
+          />
         )}
       </div>
-      <div class="lg:hidden">
-        <Footer />
-      </div>
+
+      <SidebarColumn
+        side="bottom"
+        headings={headings}
+        isPostPage={isPostPage}
+        tocVisible={tocVisible}
+        class="mt-4 md:hidden"
+      />
+
+      <Footer />
     </div>
 
     <BackToTop />

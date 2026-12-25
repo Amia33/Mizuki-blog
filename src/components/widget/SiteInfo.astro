@@ -1,0 +1,178 @@
+---
+import { Icon } from "astro-icon/components";
+import pkg from "../../../package.json";
+import { siteConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { formatDateTime } from "@utils/date-utils";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+
+const blogVersion = pkg.version ?? "unknown";
+const generatorVersion = Astro.generator?.match(/v?([\d.]+)/)?.[1];
+const astroVersion = generatorVersion ?? "unknown";
+const nodeVersion = process.version;
+const packageManager = pkg.packageManager ?? "";
+const pnpmVersion =
+  packageManager.match(/pnpm@([\d.]+)/)?.[1] != null
+    ? `v${packageManager.match(/pnpm@([\d.]+)/)![1]}`
+    : "unknown";
+
+const platformMap: Record<string, string> = {
+  win32: "Windows",
+  darwin: "macOS",
+  linux: "Linux",
+  freebsd: "FreeBSD",
+};
+const archMap: Record<string, string> = {
+  x64: "x86_64",
+  arm64: "ARM64",
+  arm: "ARM",
+  ia32: "x86",
+};
+const systemInfo = `${platformMap[process.platform] ?? process.platform} / ${archMap[process.arch] ?? process.arch}`;
+const buildTime = formatDateTime(new Date());
+const siteDomain =
+  Astro.site?.hostname ?? new URL(Astro.url.origin).hostname ?? "unknown";
+const unknownBuildPlatform =
+  widgetConfig?.specificConfig?.siteInfo?.unknownBuildPlatform ?? "Unknown CI";
+
+function detectBuildPlatform(): string {
+  if (import.meta.env.DEV) return "Local development";
+  if (process.env.CF_PAGES) return "Cloudflare Pages";
+  if (process.env.CF_WORKERS) return "Cloudflare Workers";
+  if (process.env.GITHUB_ACTIONS) return "GitHub Actions";
+  if (process.env.VERCEL) return "Vercel";
+  if (process.env.NETLIFY) return "Netlify";
+  if (process.env.CI) return "CI";
+  return unknownBuildPlatform;
+}
+
+const buildPlatform = detectBuildPlatform();
+const mainItems = [
+  {
+    icon: "lucide:cloud",
+    label: i18n(I18nKey.siteInfoBuildPlatform),
+    value: buildPlatform,
+  },
+  {
+    icon: "lucide:package",
+    label: i18n(I18nKey.siteInfoBlogVersion),
+    value: `${siteConfig.title} v${blogVersion}`,
+  },
+  {
+    icon: "lucide:globe",
+    label: i18n(I18nKey.siteInfoDomain),
+    value: siteDomain,
+  },
+];
+const detailItems = [
+  {
+    icon: "lucide:rocket",
+    label: i18n(I18nKey.siteInfoAstroVersion),
+    value: `v${astroVersion}`,
+  },
+  {
+    icon: "lucide:hexagon",
+    label: i18n(I18nKey.siteInfoNodeVersion),
+    value: nodeVersion,
+  },
+  {
+    icon: "lucide:package",
+    label: i18n(I18nKey.siteInfoPnpmVersion),
+    value: pnpmVersion,
+  },
+  {
+    icon: "lucide:hammer",
+    label: i18n(I18nKey.siteInfoBuildTime),
+    value: buildTime,
+  },
+  {
+    icon: "lucide:monitor",
+    label: i18n(I18nKey.siteInfoSystem),
+    value: systemInfo,
+  },
+];
+---
+
+<WidgetLayout
+  name={i18n(I18nKey.siteInfo)}
+  id="site-info"
+  showTitle={widgetConfig?.showTitle !== false}
+  class={className}
+  style={style}
+>
+  <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-1">
+      {mainItems.map((item) => (
+        <div class="flex items-center justify-between gap-2 px-3 py-1.5">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <Icon name={item.icon} class="size-4 shrink-0 text-primary" />
+            <span class="truncate text-sm text-base-content/70">
+              {item.label}
+            </span>
+          </div>
+          <span class="max-w-[55%] truncate text-right text-xs font-bold">
+            {item.value}
+          </span>
+        </div>
+      ))}
+    </div>
+
+    <details
+      class="group px-2"
+      data-site-info-details
+      data-expand-text={i18n(I18nKey.siteInfoExpand)}
+      data-collapse-text={i18n(I18nKey.siteInfoCollapse)}
+    >
+      <summary
+        class="cursor-pointer list-none rounded-lg px-1 py-1 text-center text-xs font-medium text-primary hover:bg-base-200"
+        data-site-info-summary
+      >
+        {i18n(I18nKey.siteInfoExpand)}
+      </summary>
+      <div class="mt-2 grid grid-cols-2 gap-2">
+        {detailItems.map((item) => (
+          <div class="flex flex-col items-center gap-1 rounded-lg bg-base-200/60 px-1 py-2">
+            <Icon name={item.icon} class="size-4 text-primary" />
+            <span class="text-center text-[0.65rem] text-base-content/55">
+              {item.label}
+            </span>
+            <span
+              class="max-w-full truncate text-center text-xs font-semibold"
+              title={item.value}
+            >
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </details>
+  </div>
+</WidgetLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLDetailsElement>("[data-site-info-details]")
+      .forEach((details) => {
+        if (details.dataset.bound === "true") return;
+        details.dataset.bound = "true";
+        const summary = details.querySelector<HTMLElement>(
+          "[data-site-info-summary]",
+        );
+        const update = () => {
+          if (!summary) return;
+          summary.textContent = details.open
+            ? (details.dataset.collapseText ?? "")
+            : (details.dataset.expandText ?? "");
+        };
+        details.addEventListener("toggle", update);
+        update();
+      });
+  });
+</script>

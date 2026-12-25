@@ -1,22 +1,26 @@
 ---
 import { Icon } from "astro-icon/components";
-import type { StylableProps } from "@/types/common";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryList } from "@utils/content-utils";
+import { url } from "@utils/url-utils";
+import type { WidgetComponentProps } from "@/types/component";
 import WidgetLayout from "./WidgetLayout.astro";
 
-type Props = StylableProps;
+type Props = WidgetComponentProps;
 
-const { class: className, style } = Astro.props;
+const { class: className, style, widgetConfig } = Astro.props;
 const categories = await getCategoryList();
-const isCollapsed = categories.length >= 5;
+const threshold = widgetConfig?.specificConfig?.collapseThreshold ?? 5;
+const isCollapsed = categories.length >= threshold;
 ---
 
 <WidgetLayout
   name={i18n(I18nKey.categories)}
   id="categories"
   isCollapsed={isCollapsed}
+  showTitle={widgetConfig?.showTitle !== false}
+  moreHref={url("/categories")}
   class={className}
   style={style}
 >

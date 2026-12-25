@@ -6,7 +6,16 @@ import type { WidgetLayoutProps } from "@/types/component";
 
 type Props = WidgetLayoutProps;
 
-const { name, id, isCollapsed = false, class: className, style } = Astro.props;
+const {
+  name,
+  id,
+  isCollapsed = false,
+  showTitle = true,
+  moreHref,
+  moreLabel,
+  class: className,
+  style,
+} = Astro.props;
 ---
 
 <div
@@ -16,7 +25,7 @@ const { name, id, isCollapsed = false, class: className, style } = Astro.props;
   style={style}
   data-pagefind-ignore
 >
-  <div class="px-4 py-2 font-bold">{name}</div>
+  {showTitle && <div class="px-4 py-2 font-bold">{name}</div>}
   <div
     data-widget-content
     class:list={["px-3 pb-2", { "max-h-30 overflow-hidden": isCollapsed }]}
@@ -25,14 +34,25 @@ const { name, id, isCollapsed = false, class: className, style } = Astro.props;
   </div>
   {isCollapsed && (
     <div data-widget-expand-wrap class="flex justify-center px-3 pb-1">
-      <button
-        type="button"
-        data-widget-expand
-        class="text-primary hover:bg-base-200 inline-flex w-full items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition"
-      >
-        <Icon name="lucide:ellipsis" class="size-4" />
-        {i18n(I18nKey.more)}
-      </button>
+      {moreHref ? (
+        <a
+          href={moreHref}
+          data-widget-more
+          class="text-primary hover:bg-base-200 inline-flex w-full items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+        >
+          <Icon name="lucide:ellipsis" class="size-4" />
+          {moreLabel ?? i18n(I18nKey.more)}
+        </a>
+      ) : (
+        <button
+          type="button"
+          data-widget-expand
+          class="text-primary hover:bg-base-200 inline-flex w-full items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+        >
+          <Icon name="lucide:ellipsis" class="size-4" />
+          {moreLabel ?? i18n(I18nKey.more)}
+        </button>
+      )}
     </div>
   )}
 </div>

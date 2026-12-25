@@ -5,9 +5,18 @@ import { profileConfig } from "@/config";
 import { url } from "@utils/url-utils";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import type { WidgetComponentProps } from "@/types/component";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style } = Astro.props;
 ---
 
-<div class="card-base p-3" data-pagefind-ignore>
+<div
+  class:list={[className, "card-base p-3"]}
+  style={style}
+  data-pagefind-ignore
+>
   <a
     href={url("/about")}
     aria-label={i18n(I18nKey.profileAboutLabel)}
