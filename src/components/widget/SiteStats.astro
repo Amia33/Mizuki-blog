@@ -9,6 +9,7 @@ import {
   getSortedPosts,
   getTagList,
 } from "@utils/content-utils";
+import { formatDateToYYYYMMDD, getSiteTimezone } from "@utils/date-utils";
 import type { WidgetComponentProps } from "@/types/component";
 import WidgetLayout from "./WidgetLayout.astro";
 
@@ -22,11 +23,24 @@ const tags = await getTagList();
 const stats = await Promise.all(posts.map(async (post) => getPostStats(post)));
 const totalWords = stats.reduce((sum, item) => sum + item.words, 0);
 
+const timezone = getSiteTimezone();
+
+function dateKeyToUtcMs(key: string): number {
+  const [year, month, day] = key.split("-").map(Number);
+  return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}
+
+function daysBetween(fromKey: string, toKey: string): number {
+  return Math.round(
+    (dateKeyToUtcMs(toKey) - dateKeyToUtcMs(fromKey)) / 86_400_000,
+  );
+}
+
+const todayKey = formatDateToYYYYMMDD(new Date());
 const startDate = new Date(siteConfig.siteStartDate);
-const now = Date.now();
 const runningDays = Number.isNaN(startDate.getTime())
   ? 0
-  : Math.max(0, Math.ceil((now - startDate.getTime()) / 86_400_000));
+  : Math.max(0, daysBetween(formatDateToYYYYMMDD(startDate), todayKey) + 1);
 
 let latestActivity: Date | null = null;
 for (const post of posts) {
@@ -39,7 +53,7 @@ for (const post of posts) {
   }
 }
 const lastUpdateDays = latestActivity
-  ? Math.max(0, Math.floor((now - latestActivity.getTime()) / 86_400_000))
+  ? Math.max(0, daysBetween(formatDateToYYYYMMDD(latestActivity), todayKey))
   : null;
 
 const items = [
@@ -67,6 +81,7 @@ const items = [
     icon: "lucide:calendar-days",
     label: i18n(I18nKey.siteStatsRunningDays),
     value: `${runningDays} ${i18n(I18nKey.siteStatsDays)}`,
+    statId: "running-days",
   },
   {
     icon: "lucide:refresh-cw",
@@ -77,6 +92,7 @@ const items = [
         : lastUpdateDays === 0
           ? i18n(I18nKey.today)
           : `${lastUpdateDays} ${i18n(I18nKey.siteStatsDaysAgo)}`,
+    statId: "last-update",
   },
 ];
 ---
@@ -88,7 +104,16 @@ const items = [
   class={className}
   style={style}
 >
-  <div class="flex flex-col gap-1">
+  <div
+    class="flex flex-col gap-1"
+    data-site-stats
+    data-site-start={siteConfig.siteStartDate}
+    data-last-activity={latestActivity ? latestActivity.toISOString() : ""}
+    data-timezone={timezone}
+    data-days-label={i18n(I18nKey.siteStatsDays)}
+    data-days-ago-label={i18n(I18nKey.siteStatsDaysAgo)}
+    data-today-label={i18n(I18nKey.today)}
+  >
     {items.map((item) => (
       <div class="flex items-center justify-between gap-2 px-3 py-1.5">
         <div class="flex min-w-0 items-center gap-2.5">
@@ -97,8 +122,79 @@ const items = [
             {item.label}
           </span>
         </div>
-        <span class="shrink-0 text-sm font-bold">{item.value}</span>
+        <span class="shrink-0 text-sm font-bold" data-stat-id={item.statId}>
+          {item.value}
+        </span>
       </div>
     ))}
   </div>
 </WidgetLayout>
+
+<script>
+  function getDateKey(date: Date, timeZone: string): string {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const values = Object.fromEntries(
+      parts.map((part) => [part.type, part.value]),
+    );
+    return `${values.year}-${values.month}-${values.day}`;
+  }
+
+  function dateKeyToUtcMs(key: string): number {
+    const [year, month, day] = key.split("-").map(Number);
+    return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  }
+
+  function daysBetween(fromKey: string, toKey: string): number {
+    return Math.round(
+      (dateKeyToUtcMs(toKey) - dateKeyToUtcMs(fromKey)) / 86_400_000,
+    );
+  }
+
+  function updateSiteStats() {
+    document
+      .querySelectorAll<HTMLElement>("[data-site-stats]")
+      .forEach((root) => {
+        const timeZone = root.dataset.timezone || "UTC";
+        const todayKey = getDateKey(new Date(), timeZone);
+
+        const startDate = new Date(root.dataset.siteStart ?? "");
+        const runningEl = root.querySelector<HTMLElement>(
+          '[data-stat-id="running-days"]',
+        );
+        if (runningEl) {
+          const runningDays = Number.isNaN(startDate.getTime())
+            ? 0
+            : Math.max(
+                0,
+                daysBetween(getDateKey(startDate, timeZone), todayKey) + 1,
+              );
+          runningEl.textContent =
+            `${runningDays} ${root.dataset.daysLabel ?? ""}`.trim();
+        }
+
+        const lastRaw = root.dataset.lastActivity ?? "";
+        const lastEl = root.querySelector<HTMLElement>(
+          '[data-stat-id="last-update"]',
+        );
+        if (!lastEl || !lastRaw) return;
+        const lastDate = new Date(lastRaw);
+        if (Number.isNaN(lastDate.getTime())) return;
+        const daysSince = Math.max(
+          0,
+          daysBetween(getDateKey(lastDate, timeZone), todayKey),
+        );
+        lastEl.textContent =
+          daysSince === 0
+            ? (root.dataset.todayLabel ?? "")
+            : `${daysSince} ${root.dataset.daysAgoLabel ?? ""}`.trim();
+      });
+  }
+
+  document.addEventListener("astro:page-load", updateSiteStats);
+  if (document.readyState !== "loading") updateSiteStats();
+</script>
