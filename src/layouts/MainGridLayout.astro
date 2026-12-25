@@ -27,12 +27,15 @@ const {
 } = Astro.props;
 
 const bannerEnabled = siteConfig.banner.enable;
-const bannerHeightClass = isHome ? "h-[65vh]" : "h-[35vh]";
+const bannerHeightClass = isHome
+  ? "h-[var(--banner-height-home)]"
+  : "h-[var(--banner-height-non-home)]";
 const contentTopClass = bannerEnabled
   ? isHome
-    ? "pt-[calc(65vh_-_3.5rem)]"
-    : "pt-[calc(35vh_-_3.5rem)]"
+    ? "pt-[calc(var(--banner-height-home)_-_3.5rem)]"
+    : "pt-[calc(var(--banner-height-non-home)_-_3.5rem)]"
   : "pt-[5.5rem]";
+const displayBannerTitle = bannerTitle ?? (isHome ? undefined : title);
 
 const tocVisible = siteConfig.toc.enable && headings.length > 0;
 const sidebarState = getSidebarState(sidebarConfig, isPostPage, tocVisible);
@@ -70,13 +73,13 @@ const gridClass =
         <div class="pointer-events-none absolute inset-0 z-2 bg-linear-to-b from-transparent via-transparent to-base-100/70" />
         {siteConfig.banner.waves !== false && <BannerWaves />}
         {isHome && <BannerHomeText />}
-        {bannerTitle && (
+        {displayBannerTitle && (
           <div
             class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
             data-pagefind-ignore
           >
             <p class="banner-post-title max-w-4xl text-center text-2xl font-bold text-white drop-shadow-lg md:text-4xl">
-              {bannerTitle}
+              {displayBannerTitle}
             </p>
           </div>
         )}

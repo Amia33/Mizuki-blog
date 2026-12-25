@@ -3,6 +3,15 @@
     @apply rounded-box border-base-300 bg-base-100 border shadow-sm;
   }
 
+  .navbar-glass {
+    background-color: color-mix(
+      in oklch,
+      var(--color-base-100) var(--navbar-glass-opacity),
+      transparent
+    );
+    backdrop-filter: blur(var(--navbar-glass-blur));
+  }
+
   .link-hover {
     @apply hover:text-primary transition;
   }

@@ -4,6 +4,10 @@
   --right-sidebar-width: 18rem;
   --sticky-top: calc(4.5rem + 0.75rem);
   --post-cover-width: 14rem;
+  --banner-height-home: 65vh;
+  --banner-height-non-home: max(45vh, 380px);
+  --navbar-glass-blur: 12px;
+  --navbar-glass-opacity: 45%;
 
   color-scheme: light;
 }
