@@ -1,0 +1,63 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getCategoryList } from "@utils/content-utils";
+
+const categories = await getCategoryList();
+---
+
+<MainGridLayout
+  title={i18n(I18nKey.categories)}
+  description={i18n(I18nKey.categories)}
+>
+  <div class="card-base mb-4 p-6 md:p-8">
+    <div class="flex items-center gap-3">
+      <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
+        <Icon name="lucide:folder-open" class="size-6" />
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold md:text-3xl">
+          {i18n(I18nKey.categories)}
+        </h1>
+        <p class="mt-1 text-sm text-base-content/60">
+          {categories.length} {i18n(I18nKey.categories)}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {categories.length > 0 ? (
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {categories.map((category) => (
+        <a href={category.url} class="site-card group">
+          <div class="flex items-center gap-4">
+            <div class="bg-primary/10 text-primary group-hover:bg-primary/20 flex size-12 shrink-0 items-center justify-center rounded-full transition">
+              <Icon name="lucide:folder" class="size-6" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="truncate text-lg font-bold transition group-hover:text-primary">
+                {category.name}
+              </h2>
+              <p class="mt-0.5 text-sm text-base-content/55">
+                {category.count}{" "}
+                {i18n(
+                  category.count === 1 ? I18nKey.postCount : I18nKey.postsCount,
+                )}
+              </p>
+            </div>
+            <Icon
+              name="lucide:chevron-right"
+              class="size-5 shrink-0 text-base-content/40 transition group-hover:translate-x-0.5 group-hover:text-primary"
+            />
+          </div>
+        </a>
+      ))}
+    </div>
+  ) : (
+    <p class="card-base p-8 text-center text-base-content/60">
+      {i18n(I18nKey.noData)}
+    </p>
+  )}
+</MainGridLayout>

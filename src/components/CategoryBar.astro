@@ -1,0 +1,165 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getCategoryList } from "@utils/content-utils";
+import { url } from "@utils/url-utils";
+
+interface Props {
+  currentPostCategory?: string | null;
+  isPostPage?: boolean;
+}
+
+const { currentPostCategory, isPostPage = false } = Astro.props;
+const categories = await getCategoryList();
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+const searchParams = Astro.url.searchParams;
+const isHome = pathname === "/";
+const isArchive = pathname === "/archive";
+const isCategories = pathname === "/categories";
+const activeCategory = (searchParams.get("category") ?? "").trim();
+const uncategorized = searchParams.get("uncategorized") === "true";
+const hasTag = searchParams.has("tag");
+const postCategory = (currentPostCategory ?? "").trim();
+const uncategorizedLabel = i18n(I18nKey.uncategorized);
+
+function categoryActive(name: string, isUncategorized: boolean): boolean {
+  if (isArchive) {
+    return isUncategorized ? uncategorized : activeCategory === name;
+  }
+  return false;
+}
+
+function categorySoftActive(name: string, isUncategorized: boolean): boolean {
+  if (!isPostPage) return false;
+  if (isUncategorized) return !postCategory;
+  return postCategory === name;
+}
+
+const archiveActive = isArchive && !activeCategory && !uncategorized && !hasTag;
+---
+
+<div
+  id="category-bar"
+  class="card-base mb-4 flex items-center gap-2 overflow-x-auto p-2"
+  data-pagefind-ignore
+  data-current-post-category={postCategory}
+  data-is-post-page={isPostPage ? "true" : "false"}
+>
+  <a
+    href={url("/")}
+    class="category-pill"
+    data-category-name="__home__"
+    data-active={isHome ? "" : undefined}
+    aria-label={i18n(I18nKey.home)}
+  >
+    <Icon name="lucide:home" class="size-4" />
+    <span>{i18n(I18nKey.home)}</span>
+  </a>
+
+  <a
+    href={url("/archive")}
+    class="category-pill"
+    data-category-name="__archive__"
+    data-active={archiveActive ? "" : undefined}
+  >
+    <Icon name="lucide:archive" class="size-4" />
+    <span>{i18n(I18nKey.archive)}</span>
+  </a>
+
+  <span class="h-5 w-px shrink-0 bg-base-300" aria-hidden="true" />
+
+  {categories.map((category) => {
+    const isUncategorized =
+      category.url.includes("uncategorized=true") ||
+      category.name === uncategorizedLabel;
+    return (
+      <a
+        href={category.url}
+        class="category-pill"
+        data-category-name={
+          isUncategorized ? uncategorizedLabel : category.name
+        }
+        data-uncategorized={isUncategorized ? "true" : undefined}
+        data-active={
+          categoryActive(category.name, isUncategorized) ? "" : undefined
+        }
+        data-soft-active={
+          categorySoftActive(category.name, isUncategorized) ? "" : undefined
+        }
+      >
+        <span>{category.name}</span>
+        <span class="category-pill-count">{category.count}</span>
+      </a>
+    );
+  })}
+
+  <span class="ml-auto h-5 w-px shrink-0 bg-base-300" aria-hidden="true" />
+
+  <a
+    href={url("/categories")}
+    class="category-pill shrink-0"
+    data-category-name="__categories__"
+    data-active={isCategories ? "" : undefined}
+    aria-label={i18n(I18nKey.more)}
+  >
+    <span>{i18n(I18nKey.more)}</span>
+    <Icon name="lucide:chevron-right" class="size-4" />
+  </a>
+</div>
+
+<script>
+  function updateCategoryBar() {
+    const bar = document.getElementById("category-bar");
+    if (!bar) return;
+    const current = new URL(window.location.href);
+    const pathname = current.pathname.replace(/\/$/, "") || "/";
+    const isHome = pathname === "/";
+    const isArchive = pathname === "/archive";
+    const isCategories = pathname === "/categories";
+    const activeCategory = (current.searchParams.get("category") ?? "").trim();
+    const uncategorized = current.searchParams.get("uncategorized") === "true";
+    const hasTag = current.searchParams.has("tag");
+    const postCategory = (
+      bar.getAttribute("data-current-post-category") ?? ""
+    ).trim();
+    const isPostPage = bar.dataset.isPostPage === "true";
+
+    const pills = Array.from(
+      bar.querySelectorAll<HTMLAnchorElement>(".category-pill"),
+    );
+    for (const pill of pills) {
+      pill.removeAttribute("data-active");
+      pill.removeAttribute("data-soft-active");
+      const name = pill.dataset.categoryName ?? "";
+      if (
+        (name === "__home__" && isHome) ||
+        (name === "__archive__" &&
+          isArchive &&
+          !activeCategory &&
+          !uncategorized &&
+          !hasTag) ||
+        (name === "__categories__" && isCategories)
+      ) {
+        pill.setAttribute("data-active", "");
+        continue;
+      }
+      if (pill.dataset.uncategorized === "true") {
+        if (isArchive && uncategorized) pill.setAttribute("data-active", "");
+        else if (isPostPage && postCategory === "") {
+          pill.setAttribute("data-soft-active", "");
+        }
+        continue;
+      }
+      if (!name.startsWith("__")) {
+        if (isArchive && activeCategory === name) {
+          pill.setAttribute("data-active", "");
+        } else if (isPostPage && postCategory === name) {
+          pill.setAttribute("data-soft-active", "");
+        }
+      }
+    }
+  }
+
+  document.addEventListener("astro:page-load", updateCategoryBar);
+</script>
