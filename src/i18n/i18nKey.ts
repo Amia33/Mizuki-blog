@@ -78,7 +78,6 @@ enum I18nKey {
   timelineAllYears = "timelineAllYears",
   timelineEmpty = "timelineEmpty",
   timelineNoResults = "timelineNoResults",
-  timelinePermalink = "timelinePermalink",
   pinned = "pinned",
   location = "location",
   latestTimeline = "latestTimeline",

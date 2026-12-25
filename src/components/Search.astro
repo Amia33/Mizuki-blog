@@ -73,40 +73,8 @@ import { i18n } from "@i18n/translation";
 </div>
 
 <script>
-  import type {
-    PagefindModule,
-    SearchResult,
-    SearchWindow,
-  } from "@/types/search";
-
-  const isDev = import.meta.env.MODE === "development";
-  let pagefindPromise: Promise<boolean> | null = null;
-
-  const loadPagefind = (): Promise<boolean> => {
-    if (isDev) return Promise.resolve(true);
-
-    const win = window as SearchWindow;
-    if (win.pagefind) return Promise.resolve(true);
-
-    if (!pagefindPromise) {
-      pagefindPromise = (async () => {
-        try {
-          const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-          const pagefind = (await import(
-            /* @vite-ignore */ `${base}/pagefind/pagefind.js`
-          )) as PagefindModule;
-          await pagefind.options?.({ excerptLength: 20 });
-          win.pagefind = pagefind;
-          return true;
-        } catch (error) {
-          console.warn("Failed to load Pagefind:", error);
-          pagefindPromise = null;
-          return false;
-        }
-      })();
-    }
-    return pagefindPromise;
-  };
+  import type { SearchResult } from "@/types/search";
+  import { isPagefindDev, loadPagefind } from "@utils/pagefind-client";
 
   document.addEventListener("astro:page-load", () => {
     const panel = document.getElementById("search-panel");
@@ -124,7 +92,6 @@ import { i18n } from "@i18n/translation";
 
     if (!panel || !resultsContainer) return;
 
-    const win = window as SearchWindow;
     const fakeResults: SearchResult[] = [
       {
         url: "/",
@@ -185,21 +152,23 @@ import { i18n } from "@i18n/translation";
       const query = keyword.trim();
       if (!query) return;
 
-      if (isDev) {
+      if (isPagefindDev) {
         renderResults(fakeResults);
         setPanel(true);
         return;
       }
 
-      const ready = await loadPagefind();
+      const pagefind = await loadPagefind();
       if (token !== searchToken) return;
-      if (!ready || !win.pagefind) {
+      if (!pagefind) {
         renderResults([]);
         return;
       }
 
       try {
-        const response = await win.pagefind.search(query);
+        const response = await pagefind.search(query, {
+          filters: { type: "post" },
+        });
         const items = await Promise.all(
           response.results.map((result) => result.data()),
         );

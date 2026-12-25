@@ -73,7 +73,6 @@ export const jaJP: Record<I18nKey, string> = {
   timelineAllYears: "すべての年",
   timelineEmpty: "タイムラインの投稿はまだありません。",
   timelineNoResults: "該当する投稿がありません。",
-  timelinePermalink: "パーマリンク",
   pinned: "ピン留め",
   location: "場所",
   latestTimeline: "最新のタイムライン",

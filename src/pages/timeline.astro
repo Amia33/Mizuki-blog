@@ -34,14 +34,14 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
 
       {entries.length > 0 && (
         <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label class="input input-bordered flex flex-1 items-center gap-2">
-            <Icon name="lucide:search" class="size-4 text-base-content/45" />
+          <label class="search-bar h-10 flex-1 focus-within:bg-base-300">
+            <Icon name="lucide:search" class="size-4 text-base-content/40" />
             <input
               id="timeline-search"
               type="search"
               placeholder={i18n(I18nKey.timelineSearch)}
               aria-label={i18n(I18nKey.timelineSearch)}
-              class="grow"
+              class="search-input h-full min-w-0 flex-1"
               autocomplete="off"
             />
           </label>
@@ -62,6 +62,8 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
       <div
         id="timeline-list"
         class="flex flex-col gap-4"
+        data-pagefind-body
+        data-pagefind-filter="type:timeline"
         data-items-per-page={itemsPerPage}
         data-page-template={i18n(I18nKey.pageOf)}
       >
@@ -114,6 +116,9 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
 </MainGridLayout>
 
 <script>
+  import type { SearchResult } from "@/types/search";
+  import { isPagefindDev, loadPagefind } from "@utils/pagefind-client";
+
   function initTimeline() {
     const list = document.getElementById("timeline-list");
     if (!list || list.dataset.bound === "true") return;
@@ -154,6 +159,10 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
     }
 
     let filtered = items;
+    let searchMatches: Set<string> | null = null;
+    let matchedQuery = "";
+    let searchToken = 0;
+    let searchDebounce: ReturnType<typeof setTimeout> | undefined;
 
     function updateUrl() {
       const current = new URL(window.location.href);
@@ -165,14 +174,64 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
       window.history.replaceState(window.history.state, "", current);
     }
 
+    function collectMatchedEntryIds(results: SearchResult[]): Set<string> {
+      const matched = new Set<string>();
+      const entryIds = new Set(items.map((item) => item.id));
+      for (const result of results) {
+        for (const subResult of result.sub_results ?? []) {
+          const hash = subResult.url.split("#")[1];
+          if (!hash) continue;
+          const anchor = decodeURIComponent(hash);
+          if (entryIds.has(anchor)) {
+            matched.add(anchor);
+            continue;
+          }
+          const target = document.getElementById(anchor);
+          const entry = target?.closest<HTMLElement>("[data-timeline-entry]");
+          if (entry && entryIds.has(entry.id)) matched.add(entry.id);
+        }
+      }
+      return matched;
+    }
+
+    async function runPagefindSearch(query: string, token: number) {
+      if (isPagefindDev) return;
+      const pagefind = await loadPagefind();
+      if (token !== searchToken || !pagefind) return;
+
+      try {
+        const response = await pagefind.search(query, {
+          filters: { type: "timeline" },
+        });
+        const results = await Promise.all(
+          response.results.map((result) => result.data()),
+        );
+        if (token !== searchToken) return;
+        searchMatches = collectMatchedEntryIds(results);
+        matchedQuery = query.toLowerCase();
+        applyFilters(true);
+      } catch (error) {
+        if (token !== searchToken) return;
+        console.warn("Timeline Pagefind search failed:", error);
+        searchMatches = null;
+        matchedQuery = "";
+        applyFilters(true);
+      }
+    }
+
     function applyFilters(resetPage: boolean) {
       const query = search?.value.trim().toLowerCase() ?? "";
       const year = yearSelect?.value ?? "all";
+      const usePagefindMatches =
+        query !== "" && searchMatches !== null && matchedQuery === query;
 
       filtered = items.filter((item) => {
         const matchesYear = year === "all" || item.dataset.year === year;
         const matchesSearch =
-          !query || (item.dataset.searchText ?? "").includes(query);
+          !query ||
+          (usePagefindMatches
+            ? searchMatches!.has(item.id)
+            : (item.dataset.searchText ?? "").includes(query));
         return matchesYear && matchesSearch;
       });
 
@@ -206,7 +265,22 @@ const itemsPerPage = Math.max(1, Math.floor(timelineConfig.itemsPerPage));
       updateUrl();
     }
 
-    search?.addEventListener("input", () => applyFilters(true));
+    search?.addEventListener("input", () => {
+      const query = search.value.trim();
+      const token = ++searchToken;
+      if (searchDebounce) clearTimeout(searchDebounce);
+      searchMatches = null;
+      matchedQuery = "";
+      applyFilters(true);
+
+      if (!query || isPagefindDev) return;
+      searchDebounce = setTimeout(() => {
+        void runPagefindSearch(query, token);
+      }, 120);
+    });
+    search?.addEventListener("focus", () => {
+      if (!isPagefindDev) void loadPagefind();
+    });
     yearSelect?.addEventListener("change", () => applyFilters(true));
     prevButton?.addEventListener("click", () => {
       if (currentPage > 1) {

@@ -73,7 +73,6 @@ export const enUS: Record<I18nKey, string> = {
   timelineAllYears: "All years",
   timelineEmpty: "No timeline entries yet.",
   timelineNoResults: "No matching entries.",
-  timelinePermalink: "Permalink",
   pinned: "Pinned",
   location: "Location",
   latestTimeline: "Latest timeline",

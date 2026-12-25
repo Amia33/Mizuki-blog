@@ -38,14 +38,14 @@ const description = i18n(I18nKey.galleryDescription);
 
       {albums.length > 0 && (
         <div class="mt-5 flex flex-col gap-3">
-          <label class="input input-bordered flex items-center gap-2">
-            <Icon name="lucide:search" class="size-4 text-base-content/45" />
+          <label class="search-bar h-10 w-full focus-within:bg-base-300">
+            <Icon name="lucide:search" class="size-4 text-base-content/40" />
             <input
               id="gallery-search"
               type="search"
               placeholder={i18n(I18nKey.gallerySearchAlbums)}
               aria-label={i18n(I18nKey.gallerySearchAlbums)}
-              class="grow"
+              class="search-input h-full min-w-0 flex-1"
               autocomplete="off"
             />
           </label>
@@ -75,6 +75,8 @@ const description = i18n(I18nKey.galleryDescription);
       <div
         id="gallery-albums"
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        data-pagefind-body
+        data-pagefind-filter="type:gallery"
       >
         {albumCards.map(({ album, cover }) => {
           const detailUrl = url(`/gallery/${album.data.slug}`);
@@ -88,8 +90,11 @@ const description = i18n(I18nKey.galleryDescription);
             .toLowerCase();
           return (
             <article
+              id={`gallery-album-${album.data.slug}`}
               class="gallery-card"
               data-gallery-album
+              data-gallery-slug={album.data.slug}
+              data-pagefind-title={album.data.title}
               data-tags={JSON.stringify(album.data.tags)}
               data-search-text={searchText}
             >
@@ -193,6 +198,9 @@ const description = i18n(I18nKey.galleryDescription);
 </MainGridLayout>
 
 <script>
+  import type { SearchResult } from "@/types/search";
+  import { isPagefindDev, loadPagefind } from "@utils/pagefind-client";
+
   function initGalleryFilter() {
     const root = document.getElementById("gallery-albums");
     if (!root || root.dataset.bound === "true") return;
@@ -209,10 +217,74 @@ const description = i18n(I18nKey.galleryDescription);
     );
     const filterEmpty = document.getElementById("gallery-filter-empty");
     let activeTag = "all";
+    let searchMatches: Set<string> | null = null;
+    let matchedQuery = "";
+    let searchToken = 0;
+    let searchDebounce: ReturnType<typeof setTimeout> | undefined;
+
+    function getSlugFromUrl(rawUrl: string): string {
+      const pathname = new URL(rawUrl, window.location.origin).pathname;
+      const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
+      return decodeURIComponent(segment);
+    }
+
+    function collectMatchedAlbumSlugs(results: SearchResult[]): Set<string> {
+      const slugs = new Set(
+        cards.map((card) => card.dataset.gallerySlug ?? "").filter(Boolean),
+      );
+      const cardIdToSlug = new Map(
+        cards.map((card) => [card.id, card.dataset.gallerySlug ?? ""]),
+      );
+      const matched = new Set<string>();
+
+      for (const result of results) {
+        const directSlug = getSlugFromUrl(result.url);
+        if (slugs.has(directSlug)) matched.add(directSlug);
+
+        for (const subResult of result.sub_results ?? []) {
+          const subSlug = getSlugFromUrl(subResult.url);
+          if (slugs.has(subSlug)) matched.add(subSlug);
+
+          const hash = subResult.url.split("#")[1];
+          if (!hash) continue;
+          const cardSlug = cardIdToSlug.get(decodeURIComponent(hash));
+          if (cardSlug) matched.add(cardSlug);
+        }
+      }
+      return matched;
+    }
+
+    async function runPagefindSearch(query: string, token: number) {
+      if (isPagefindDev) return;
+      const pagefind = await loadPagefind();
+      if (token !== searchToken || !pagefind) return;
+
+      try {
+        const response = await pagefind.search(query, {
+          filters: { type: "gallery" },
+        });
+        const results = await Promise.all(
+          response.results.map((result) => result.data()),
+        );
+        if (token !== searchToken) return;
+        searchMatches = collectMatchedAlbumSlugs(results);
+        matchedQuery = query.toLowerCase();
+        applyFilters();
+      } catch (error) {
+        if (token !== searchToken) return;
+        console.warn("Gallery Pagefind search failed:", error);
+        searchMatches = null;
+        matchedQuery = "";
+        applyFilters();
+      }
+    }
 
     function applyFilters() {
       const query = search?.value.trim().toLowerCase() ?? "";
+      const usePagefindMatches =
+        query !== "" && searchMatches !== null && matchedQuery === query;
       let visibleCount = 0;
+
       for (const card of cards) {
         let tags: string[] = [];
         try {
@@ -221,8 +293,12 @@ const description = i18n(I18nKey.galleryDescription);
           tags = [];
         }
         const tagMatch = activeTag === "all" || tags.includes(activeTag);
+        const slug = card.dataset.gallerySlug ?? "";
         const searchMatch =
-          !query || (card.dataset.searchText ?? "").includes(query);
+          !query ||
+          (usePagefindMatches
+            ? searchMatches!.has(slug)
+            : (card.dataset.searchText ?? "").includes(query));
         const show = tagMatch && searchMatch;
         card.classList.toggle("hidden", !show);
         if (show) visibleCount += 1;
@@ -230,7 +306,22 @@ const description = i18n(I18nKey.galleryDescription);
       filterEmpty?.classList.toggle("hidden", visibleCount > 0);
     }
 
-    search?.addEventListener("input", applyFilters);
+    search?.addEventListener("input", () => {
+      const query = search.value.trim();
+      const token = ++searchToken;
+      if (searchDebounce) clearTimeout(searchDebounce);
+      searchMatches = null;
+      matchedQuery = "";
+      applyFilters();
+
+      if (!query || isPagefindDev) return;
+      searchDebounce = setTimeout(() => {
+        void runPagefindSearch(query, token);
+      }, 120);
+    });
+    search?.addEventListener("focus", () => {
+      if (!isPagefindDev) void loadPagefind();
+    });
     for (const button of tagButtons) {
       button.addEventListener("click", () => {
         activeTag = button.dataset.galleryTag ?? "all";

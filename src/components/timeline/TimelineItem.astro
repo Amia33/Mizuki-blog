@@ -27,6 +27,7 @@ const profileUrl = url("/about");
   id={anchor}
   class="card-base p-5 md:p-6"
   data-timeline-entry
+  data-pagefind-title={formatDateTime(entry.data.published)}
   data-year={year}
   data-search-text={searchText}
 >
@@ -65,15 +66,6 @@ const profileUrl = url("/about");
         )}
       </div>
     </div>
-    <a
-      href={`#${anchor}`}
-      class="btn btn-ghost btn-xs btn-circle shrink-0"
-      aria-label={i18n(I18nKey.timelinePermalink)}
-      title={i18n(I18nKey.timelinePermalink)}
-      data-pagefind-ignore
-    >
-      <Icon name="lucide:link" class="size-4" />
-    </a>
   </header>
 
   <div class="markdown-content mt-4">

@@ -72,7 +72,6 @@ export const zhTW: Record<I18nKey, string> = {
   timelineAllYears: "所有年份",
   timelineEmpty: "還沒有時間軸動態。",
   timelineNoResults: "沒有符合條件的動態。",
-  timelinePermalink: "永久連結",
   pinned: "置頂",
   location: "地点",
   latestTimeline: "最新動態",

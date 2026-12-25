@@ -64,6 +64,7 @@ const lastModified =
     id="post-container"
     class="card-base px-6 pt-6 pb-8 md:px-9 md:pt-8"
     data-pagefind-body
+    data-pagefind-filter="type:post"
   >
     <div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-base-content/55">
       <span class="meta-item">
@@ -111,6 +112,13 @@ const lastModified =
       </div>
     )}
 
+    {siteConfig.post.showLastModified && (
+      <LastModifiedCard
+        date={lastModified}
+        thresholdDays={siteConfig.post.outdatedThresholdDays}
+      />
+    )}
+
     <div class="markdown-content">
       <Content />
     </div>
@@ -121,13 +129,6 @@ const lastModified =
       seriesName={seriesData.seriesName}
       posts={seriesData.posts}
       currentSlug={entry.data.slug}
-    />
-  )}
-
-  {siteConfig.post.showLastModified && (
-    <LastModifiedCard
-      date={lastModified}
-      thresholdDays={siteConfig.post.outdatedThresholdDays}
     />
   )}
 
