@@ -16,5 +16,8 @@ export type LayoutProps = {
 
 export type MainGridLayoutProps = LayoutProps & {
   isHome?: boolean;
+  isPostPage?: boolean;
   headings?: MarkdownHeading[];
+  bannerTitle?: string;
+  currentPostCategory?: string | null;
 };

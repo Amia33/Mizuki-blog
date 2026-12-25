@@ -11,6 +11,18 @@ export const LinkPresets: Record<LinkPreset, NavBarLink> = {
     name: i18n(I18nKey.archive),
     url: "/archive",
   },
+  [LinkPreset.Series]: {
+    name: i18n(I18nKey.series),
+    url: "/series",
+  },
+  [LinkPreset.Timeline]: {
+    name: i18n(I18nKey.timeline),
+    url: "/timeline",
+  },
+  [LinkPreset.Gallery]: {
+    name: i18n(I18nKey.gallery),
+    url: "/gallery",
+  },
   [LinkPreset.About]: {
     name: i18n(I18nKey.about),
     url: "/about",

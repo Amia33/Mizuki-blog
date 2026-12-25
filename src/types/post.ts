@@ -17,6 +17,7 @@ export type PostMetaProps = ClassNameProps & {
   tags: string[];
   category?: string | null;
   hideTagsForMobile?: boolean;
+  hideTags?: boolean;
   hideUpdateDate?: boolean;
 };
 
@@ -30,8 +31,7 @@ export type PostCardProps = StylableProps & {
   category?: string | null;
   image: string;
   description: string;
-  words: number;
-  minutes: number;
+  priority?: number;
 };
 
 export type PostPageProps = {

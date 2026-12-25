@@ -1,8 +1,15 @@
 import avatar from "./assets/avatar.webp";
 import banner from "./assets/banner.webp";
 import { siteLang } from "./constants/site";
-import type { ProfileConfig, SiteConfig } from "./types/config";
+import type { AnnouncementConfig } from "./types/announcement";
+import type {
+  AnalyticsConfig,
+  ProfileConfig,
+  SiteConfig,
+} from "./types/config";
 import { LinkPreset, type NavBarConfig } from "./types/navigation";
+import type { SidebarLayoutConfig } from "./types/sidebar";
+import type { TimelineConfig } from "./types/timeline";
 
 export const siteConfig: SiteConfig = {
   title: "Mizuki Blog",
@@ -15,6 +22,7 @@ export const siteConfig: SiteConfig = {
     enable: true,
     src: banner,
     position: "center",
+    waves: true,
     credit: {
       enable: true,
       text: "포포포",
@@ -25,12 +33,22 @@ export const siteConfig: SiteConfig = {
     enable: true,
     depth: 3,
   },
+  post: {
+    showLastModified: true,
+    outdatedThresholdDays: 30,
+  },
+  categoryBar: true,
+  siteStartDate: "2025-01-01T00:00:00Z",
+  analytics: {},
 };
 
 export const navBarConfig: NavBarConfig = {
   links: [
     LinkPreset.Home,
     LinkPreset.Archive,
+    LinkPreset.Series,
+    LinkPreset.Timeline,
+    LinkPreset.Gallery,
     LinkPreset.About,
     {
       name: "Source Code",
@@ -45,3 +63,111 @@ export const profileConfig: ProfileConfig = {
   name: "Mizuki",
   bio: "先輩達の気持ち、わかるんだよね",
 };
+
+export const sidebarConfig: SidebarLayoutConfig = {
+  enable: true,
+  position: "both",
+  hideSidebarOnPostPage: false,
+  leftComponents: [
+    {
+      type: "profile",
+      enable: true,
+      position: "top",
+      showOnPostPage: true,
+    },
+    {
+      type: "announcement",
+      enable: true,
+      position: "top",
+      showOnPostPage: true,
+    },
+    {
+      type: "categories",
+      enable: true,
+      position: "sticky",
+      showOnPostPage: true,
+      specificConfig: { collapseThreshold: 5 },
+    },
+    {
+      type: "tags",
+      enable: true,
+      position: "sticky",
+      showOnPostPage: true,
+      specificConfig: { collapseThreshold: 20 },
+    },
+  ],
+  rightComponents: [
+    {
+      type: "sidebarToc",
+      enable: true,
+      position: "sticky",
+      showOnPostPage: true,
+      hideOnNonPostPage: true,
+    },
+    {
+      type: "latestTimeline",
+      enable: true,
+      position: "top",
+      showOnPostPage: false,
+      specificConfig: { latestTimeline: { limit: 2 } },
+    },
+    {
+      type: "calendar",
+      enable: true,
+      position: "sticky",
+      showOnPostPage: false,
+      specificConfig: { calendar: { showHeatmap: true } },
+    },
+    {
+      type: "stats",
+      enable: true,
+      position: "top",
+      showOnPostPage: false,
+    },
+    {
+      type: "siteInfo",
+      enable: true,
+      position: "top",
+      showOnPostPage: false,
+      specificConfig: { siteInfo: {} },
+    },
+  ],
+  mobileBottomComponents: [
+    { type: "profile", enable: true, showOnPostPage: true },
+    { type: "announcement", enable: true, showOnPostPage: true },
+    {
+      type: "categories",
+      enable: true,
+      showOnPostPage: true,
+      specificConfig: { collapseThreshold: 5 },
+    },
+    {
+      type: "tags",
+      enable: true,
+      showOnPostPage: true,
+      specificConfig: { collapseThreshold: 20 },
+    },
+    { type: "latestTimeline", enable: true, showOnPostPage: true },
+    { type: "stats", enable: true, showOnPostPage: true },
+    { type: "siteInfo", enable: true, showOnPostPage: true },
+  ],
+};
+
+export const announcementConfig: AnnouncementConfig = {
+  title: "",
+  closable: true,
+  link: {
+    enable: true,
+    text: "Learn more",
+    url: "/about",
+    external: false,
+  },
+};
+
+export const timelineConfig: TimelineConfig = {
+  title: "",
+  description: "",
+  itemsPerPage: 20,
+};
+
+export const analyticsConfig: AnalyticsConfig = siteConfig.analytics;
