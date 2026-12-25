@@ -45,6 +45,7 @@ enum I18nKey {
 
   allRightsReserved = "allRightsReserved",
   sitemap = "sitemap",
+  footerNavigation = "footerNavigation",
   mainNavigation = "mainNavigation",
   openNavigationMenu = "openNavigationMenu",
   toggleTheme = "toggleTheme",
@@ -105,10 +106,14 @@ enum I18nKey {
   announcementClose = "announcementClose",
   announcementPublished = "announcementPublished",
   announcementUpdated = "announcementUpdated",
-  announcementLearnMore = "announcementLearnMore",
 
   calendar = "calendar",
   calendarHeatmapWeek = "calendarHeatmapWeek",
+  calendarPrevMonth = "calendarPrevMonth",
+  calendarNextMonth = "calendarNextMonth",
+  calendarPrevYear = "calendarPrevYear",
+  calendarNextYear = "calendarNextYear",
+  calendarBackToday = "calendarBackToday",
   year = "year",
   today = "today",
 
