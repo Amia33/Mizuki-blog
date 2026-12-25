@@ -30,6 +30,10 @@
     @apply cursor-pointer;
   }
 
+  .markdown-content .gallery-grid figure {
+    @apply mt-0;
+  }
+
   .markdown-content .gallery-grid img {
     @apply my-0;
   }
