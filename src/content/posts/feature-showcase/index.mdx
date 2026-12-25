@@ -1,8 +1,8 @@
 ---
 title: "Feature Showcase"
 slug: "feature-showcase"
-published: 2026-12-01
-updated: 2026-12-15
+published: 2026-12-01T00:00:00Z
+updated: 2026-12-15T00:00:00Z
 description: "A tour of the theme: typography, MDX alerts, KaTeX math, Expressive Code, images, and CJK font rendering."
 image: "./cover.jpg"
 tags:
@@ -11,9 +11,18 @@ tags:
   - demo
 category: "Guides"
 draft: false
+priority: 10
 ---
 
 import Alert from "@components/mdx/Alert.astro";
+import Badge from "@components/mdx/Badge.astro";
+import ImageGrid from "@components/mdx/ImageGrid.astro";
+import StepItem from "@components/mdx/StepItem.astro";
+import Steps from "@components/mdx/Steps.astro";
+import Timeline from "@components/mdx/Timeline.astro";
+import TimelineItem from "@components/mdx/TimelineItem.astro";
+import bodyImage from "./body.jpg";
+import coverImage from "./cover.jpg";
 
 Welcome to the **Feature Showcase** post. This page exercises the theme's layout, typography, components, and plugins so the template can be verified end to end.
 
@@ -73,6 +82,40 @@ MDX lets us use daisyUI components directly. `Alert` wraps daisyUI's `alert` cla
 ![A demo body image placed next to the post index](./body.jpg)
 
 The image above uses a relative MDX path and is optimized by Astro. PhotoSwipe opens post images and the cover in a lightbox.
+
+<ImageGrid
+  images={[
+    { src: coverImage, alt: "Cover image", caption: "Image grid cover" },
+    { src: bodyImage, alt: "Body image", caption: "Image grid body" },
+  ]}
+/>
+
+## MDX helpers
+
+<Badge type="info">New</Badge>
+
+<Steps>
+  <StepItem title="Install dependencies" icon="lucide:package">
+    Run `pnpm install`.
+  </StepItem>
+  <StepItem title="Build the site" icon="lucide:rocket" type="success">
+    Run `pnpm build`.
+  </StepItem>
+</Steps>
+
+<Timeline>
+  <TimelineItem date="2026-12-24" title="Timeline entries" icon="lucide:star">
+    Timeline pages now use local MDX entries.
+  </TimelineItem>
+  <TimelineItem
+    date="2026-12-20"
+    title="Gallery component"
+    icon="lucide:images"
+    type="info"
+  >
+    Galleries use the PhotoSwipe-backed Gallery component.
+  </TimelineItem>
+</Timeline>
 
 ## Math
 
