@@ -1,4 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { bindings } from "cf/config";
+import {
+  PROTECTED_ASSETS_BUCKET_NAME,
+  PROTECTED_ASSETS_KEY_PREFIX,
+} from "../../src/constants/protected.ts";
+import { getProtectedAssetContentType } from "../../src/utils/protected-asset-data.ts";
 import { createTestServer } from "@cloudflare/test-server";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -37,6 +44,7 @@ const secretNames = Object.keys(SECRETS);
 const envOverrides = {
   AUTH_DB: bindings.d1(),
   SESSION: bindings.kv(),
+  PROTECTED_ASSETS: bindings.r2({ name: PROTECTED_ASSETS_BUCKET_NAME }),
   ...Object.fromEntries(
     secretNames.map((name) => [
       name,
@@ -78,6 +86,26 @@ const server = createTestServer({
 const { url } = await server.listen();
 const worker = server.getWorker("mizuki-blog");
 await worker.applyD1Migrations("AUTH_DB");
+const workerEnv = await worker.getEnv();
+const root = path.resolve(import.meta.dirname, "..", "..");
+for (const [type, slug, file] of [
+  ["post", "protected-demo", "cover.svg"],
+  ["post", "protected-demo", "body.svg"],
+  ["gallery", "protected-demo", "cover.svg"],
+  ["gallery", "protected-demo", "body.svg"],
+]) {
+  const sourceBase = type === "post" ? "posts" : "gallery";
+  const raw = fs.readFileSync(
+    path.join(root, "src/content", sourceBase, slug, file),
+  );
+  const bytes = new Uint8Array(raw.byteLength);
+  bytes.set(raw);
+  await workerEnv.PROTECTED_ASSETS.put(
+    `${PROTECTED_ASSETS_KEY_PREFIX}/${type}/${slug}/${file}`,
+    bytes,
+    { httpMetadata: { contentType: getProtectedAssetContentType(file) } },
+  );
+}
 console.log(`E2E_URL=${url.href}`);
 console.log("E2E_READY");
 

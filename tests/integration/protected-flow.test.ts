@@ -7,11 +7,16 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  PROTECTED_ASSETS_BUCKET_NAME,
+  PROTECTED_ASSETS_KEY_PREFIX,
+} from "@/constants/protected";
+import {
   buildVerifierCanonicalString,
   decodeBase64Strict,
   hmacSha256Base64Url,
   sha256Hex,
 } from "@utils/protected-auth";
+import { getProtectedAssetContentType } from "@utils/protected-asset-data";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ASSETS_DIR = path.join(
@@ -65,6 +70,7 @@ const secretNames = Object.keys(SECRETS);
 const envOverrides = {
   AUTH_DB: bindings.d1(),
   SESSION: bindings.kv(),
+  PROTECTED_ASSETS: bindings.r2({ name: PROTECTED_ASSETS_BUCKET_NAME }),
   ...Object.fromEntries(
     secretNames.map((name) => [
       name,
@@ -87,6 +93,7 @@ type ServerResponse = Awaited<ReturnType<typeof server.fetch>>;
 
 const worker = server.getWorker("mizuki-blog") as unknown as {
   applyD1Migrations(binding: string): Promise<void>;
+  getEnv(): Promise<{ PROTECTED_ASSETS: R2Bucket }>;
 };
 
 type CapturedRequest = { url: string; headers: Headers; body: string };
@@ -178,6 +185,7 @@ beforeEach(async () => {
   network.resetHandlers();
   installHandlers();
   await worker.applyD1Migrations("AUTH_DB");
+  await seedProtectedAssets();
 });
 
 afterAll(async () => {
@@ -229,6 +237,49 @@ async function fetchProtected(pathname: string, cookie?: string) {
     redirect: "manual",
     headers: cookie ? { cookie } : {},
   });
+}
+
+function readProtectedHash(type: "post" | "gallery"): string {
+  const base = type === "post" ? "posts" : "gallery";
+  const file = path.join(
+    REPO_ROOT,
+    "src/content",
+    base,
+    "protected-demo",
+    "index.mdx",
+  );
+  const text = fs.readFileSync(file, "utf8");
+  const match = text.match(/^passwordHash:\s*(.+)$/m);
+  if (!match) throw new Error("missing fixture passwordHash");
+  return JSON.parse(match[1]!.trim()) as string;
+}
+
+async function seedProtectedAssets() {
+  const env = await worker.getEnv();
+  const fixtures: Array<["post" | "gallery", string, string]> = [
+    ["post", "protected-demo", "cover.svg"],
+    ["post", "protected-demo", "body.svg"],
+    ["gallery", "protected-demo", "cover.svg"],
+    ["gallery", "protected-demo", "body.svg"],
+  ];
+  for (const [type, slug, file] of fixtures) {
+    const sourceBase = type === "post" ? "posts" : "gallery";
+    const filePath = path.join(
+      REPO_ROOT,
+      "src/content",
+      sourceBase,
+      slug,
+      ...file.split("/"),
+    );
+    const raw = fs.readFileSync(filePath);
+    const bytes = new Uint8Array(raw.byteLength);
+    bytes.set(raw);
+    await env.PROTECTED_ASSETS.put(
+      `${PROTECTED_ASSETS_KEY_PREFIX}/${type}/${slug}/${file}`,
+      bytes,
+      { httpMetadata: { contentType: getProtectedAssetContentType(file) } },
+    );
+  }
 }
 
 function collectFiles(dir: string): string[] {
@@ -290,6 +341,10 @@ describe("protected listings, routes, and leak checks", () => {
         "secret-gallery-tag",
         "Secret Category",
         "Secret Location",
+        "SECRET_PROTECTED_ASSET_POST_COVER",
+        "SECRET_PROTECTED_ASSET_POST_BODY",
+        "SECRET_PROTECTED_ASSET_GALLERY_COVER",
+        "SECRET_PROTECTED_ASSET_GALLERY_BODY",
       ]) {
         expect(html, `${pathname} leaked ${secret}`).not.toContain(secret);
       }
@@ -339,10 +394,14 @@ describe("protected listings, routes, and leak checks", () => {
       "secret-gallery-tag",
       "Secret Category",
       "Secret Location",
+      "SECRET_PROTECTED_ASSET_POST_COVER",
+      "SECRET_PROTECTED_ASSET_POST_BODY",
+      "SECRET_PROTECTED_ASSET_GALLERY_COVER",
+      "SECRET_PROTECTED_ASSET_GALLERY_BODY",
     ];
     const files = collectFiles(ASSETS_DIR).filter(
       (file) =>
-        /\.(html|js|mjs|json|xml|txt|pagefind)$/.test(file) ||
+        /\.(html|js|mjs|json|xml|txt|svg|pagefind)$/.test(file) ||
         file.includes("/pagefind/"),
     );
     for (const file of files) {
@@ -352,6 +411,16 @@ describe("protected listings, routes, and leak checks", () => {
         expect(content, `${file} leaked ${marker}`).not.toContain(marker);
       }
     }
+    const assetsIgnore = fs.readFileSync(
+      path.join(ASSETS_DIR, ".assetsignore"),
+      "utf8",
+    );
+    expect(assetsIgnore).toContain("_worker.js");
+    expect(assetsIgnore).not.toContain("_protected-assets");
+    const protectedAssetFiles = files.filter((file) =>
+      /protected-demo\.(?:svg|jpg|jpeg|png|webp|avif|gif)/i.test(file),
+    );
+    expect(protectedAssetFiles).toEqual([]);
 
     const indexHtml = fs.readFileSync(
       path.join(ASSETS_DIR, "index.html"),
@@ -435,8 +504,7 @@ describe("unlock endpoint, session, and verifier contract", () => {
       JSON.stringify({
         slug: "protected-demo",
         password: TEST_PASSWORD,
-        passwordHash:
-          "$argon2id$v=19$m=19456,t=2,p=1$IvFCkOu1vYzGL6RZZXlOCw$SP071/JLf5VMrNYkjdGD3dnQdmb2jeIVbd1a2XImPhQ",
+        passwordHash: readProtectedHash("post"),
         clientIp: "203.0.113.5",
       }),
     );
@@ -483,6 +551,10 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(html).toContain("SECRET_PROTECTED_BODY_MARKER");
     expect(html).toContain("Protected Demo Post");
     expect(html).not.toContain("passwordHash");
+    expect(html).toContain("/media/post/protected-demo/cover.svg");
+    expect(html).toContain("/media/post/protected-demo/body.svg");
+    expect(html).not.toContain("SECRET_PROTECTED_ASSET_POST_COVER");
+    expect(html).not.toContain("SECRET_PROTECTED_ASSET_POST_BODY");
   });
 
   it("rotates the session on gallery unlock while preserving userId grants", async () => {
@@ -507,9 +579,12 @@ describe("unlock endpoint, session, and verifier contract", () => {
       rotated.pair,
     );
     expect(galleryAllowed.status).toBe(200);
-    expect(await galleryAllowed.text()).toContain(
-      "SECRET_PROTECTED_GALLERY_BODY_MARKER",
-    );
+    const galleryHtml = await galleryAllowed.text();
+    expect(galleryHtml).toContain("SECRET_PROTECTED_GALLERY_BODY_MARKER");
+    expect(galleryHtml).toContain("/media/gallery/protected-demo/cover.svg");
+    expect(galleryHtml).toContain("/media/gallery/protected-demo/body.svg");
+    expect(galleryHtml).not.toContain("SECRET_PROTECTED_ASSET_GALLERY_COVER");
+    expect(galleryHtml).not.toContain("SECRET_PROTECTED_ASSET_GALLERY_BODY");
 
     const postAllowedAgain = await fetchProtected(
       "/posts/protected-demo",
@@ -518,6 +593,16 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(postAllowedAgain.status).toBe(200);
     expect(await postAllowedAgain.text()).toContain(
       "SECRET_PROTECTED_BODY_MARKER",
+    );
+
+    const galleryMedia = await server.fetch(
+      "/media/gallery/protected-demo/cover.svg",
+      { redirect: "manual", headers: { cookie: rotated.pair } },
+    );
+    expect(galleryMedia.status).toBe(200);
+    expect(galleryMedia.headers.get("content-type")).toBe("image/svg+xml");
+    expect(await galleryMedia.text()).toContain(
+      "SECRET_PROTECTED_ASSET_GALLERY_COVER",
     );
   });
 
@@ -598,6 +683,64 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(await unknown.json()).toEqual({ ok: false, error: "invalid" });
     expect(turnstileRequests).toBe(0);
     expect(verifierRequests).toHaveLength(0);
+  });
+
+  it("serves a placeholder until authorized, then streams private R2 object bytes", async () => {
+    const placeholder = await server.fetch(
+      "/media/post/protected-demo/body.svg",
+      { redirect: "manual" },
+    );
+    expect(placeholder.status).toBe(200);
+    expect(placeholder.headers.get("content-type")).toBe(
+      "image/svg+xml; charset=utf-8",
+    );
+    expect(placeholder.headers.get("cache-control")).toBe("no-store");
+    expect(placeholder.headers.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive",
+    );
+    const placeholderBody = await placeholder.text();
+    expect(placeholderBody).toContain("Protected media");
+    expect(placeholderBody).not.toContain("SECRET_PROTECTED_ASSET");
+
+    const unknownAsset = await server.fetch(
+      "/media/post/protected-demo/missing.svg",
+      { redirect: "manual" },
+    );
+    expect(unknownAsset.status).toBe(200);
+    expect(await unknownAsset.text()).not.toContain("SECRET_PROTECTED_ASSET");
+
+    const wrongType = await server.fetch(
+      "/media/page/protected-demo/body.svg",
+      { redirect: "manual" },
+    );
+    expect(wrongType.status).toBe(200);
+    expect(await wrongType.text()).toContain("Protected media");
+
+    const unlock = await unlockRequest();
+    expect(unlock.status).toBe(200);
+    const cookie = sessionCookie(unlock)!;
+
+    const media = await server.fetch("/media/post/protected-demo/body.svg", {
+      redirect: "manual",
+      headers: { cookie: cookie.pair },
+    });
+    expect(media.status).toBe(200);
+    expect(media.headers.get("content-type")).toBe("image/svg+xml");
+    expect(media.headers.get("content-disposition")).toBe("inline");
+    expect(media.headers.get("cache-control")).toBe("private, max-age=60");
+    expect(media.headers.get("vary")).toBe("Cookie");
+    expect(media.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(media.headers.get("x-robots-tag")).toBe(
+      "noindex, nofollow, noarchive",
+    );
+    expect(media.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(media.headers.get("etag")).toBeTruthy();
+    expect(await media.text()).toContain("SECRET_PROTECTED_ASSET_POST_BODY");
+
+    const directPrefix = await server.fetch(
+      "/_protected-assets/post/protected-demo/body.svg",
+    );
+    expect(await directPrefix.text()).not.toContain("SECRET_PROTECTED_ASSET");
   });
 
   it("enforces the per-slug Workers Rate Limiting binding", async () => {

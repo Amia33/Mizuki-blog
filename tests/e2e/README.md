@@ -48,6 +48,14 @@ agent-browser --session "$S" open "$BASE/gallery/protected-demo"
 agent-browser --session "$S" close
 ```
 
+# Phase 2 media checks:
+
+# - unauthenticated /media/post/protected-demo/body.svg returns the SVG placeholder
+
+# - after unlock, protected post/gallery HTML uses /media/... image URLs and the
+
+# endpoint streams private R2 bytes directly; no _astro URL or real asset bytes leak.
+
 Test credentials for the committed fixtures: password `TestPass123!`, pepper
 `ERERERERERERERERERERERERERERERERERERERERERE=`. Replace or remove the
 `protected-demo` demo fixtures before production deployment.

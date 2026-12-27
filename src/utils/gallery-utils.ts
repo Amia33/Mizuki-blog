@@ -2,11 +2,10 @@ import { getCollection } from "astro:content";
 import type { ImageMetadata } from "astro";
 import path from "node:path";
 import type { GalleryEntry } from "@/types/content";
+import { resolveProtectedAssetUrl } from "@utils/protected-media";
+import { PUBLIC_GALLERY_IMAGE_LOADERS } from "virtual:mizuki-public-gallery-images";
 
-const galleryImageLoaders = import.meta.glob<ImageMetadata>(
-  "/src/content/gallery/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
-  { import: "default" },
-);
+const galleryImageLoaders = PUBLIC_GALLERY_IMAGE_LOADERS;
 
 function getGalleryFolderName(entry: GalleryEntry): string {
   const id = entry.id.replace(/\/index$/i, "").replace(/^index$/i, "");
@@ -52,6 +51,11 @@ export async function resolveGalleryCover(
 ): Promise<ImageMetadata | string | undefined> {
   const cover = album.data.cover.trim();
   if (!cover) return undefined;
+  if (album.data.protected) {
+    return (
+      resolveProtectedAssetUrl("gallery", album.data.slug, cover) ?? undefined
+    );
+  }
   if (
     /^(?:https?:)?\/\//i.test(cover) ||
     cover.startsWith("/") ||

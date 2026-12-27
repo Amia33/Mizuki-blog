@@ -17,7 +17,9 @@ import {
 import { enUS } from "./src/i18n/languages/en-US.ts";
 import { jaJP } from "./src/i18n/languages/ja-JP.ts";
 import { zhTW } from "./src/i18n/languages/zh-TW.ts";
+import protectedAssetsIntegration from "./src/integrations/protected-assets.mjs";
 import pagefindIntegration from "./src/integrations/pagefind.mjs";
+import { satteriProtectedImages } from "./src/plugins/satteri-protected-images.ts";
 import { satteriKatex } from "./src/plugins/satteri-katex.ts";
 import { satteriReadingTime } from "./src/plugins/satteri-reading-time.ts";
 import { satteriExternalLinks } from "./src/plugins/satteri-external-links.ts";
@@ -32,6 +34,7 @@ const buildNodeVersion = process.version;
 export default defineConfig({
   site,
   integrations: [
+    protectedAssetsIntegration(),
     expressiveCode(),
     mdx(),
     sitemap({
@@ -56,7 +59,11 @@ export default defineConfig({
           },
         },
       },
-      mdastPlugins: [satteriReadingTime(), satteriKatex],
+      mdastPlugins: [
+        satteriProtectedImages,
+        satteriReadingTime(),
+        satteriKatex,
+      ],
       hastPlugins: [
         satteriExternalLinks({ siteUrl: site }),
         satteriEmailProtection(),

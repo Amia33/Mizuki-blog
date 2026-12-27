@@ -7,11 +7,22 @@ location: "Secret Location"
 tags:
   - secret-gallery-tag
   - protected-only
-cover: ""
+cover: "./cover.svg"
 draft: false
 protected: true
 passwordHash: "$argon2id$v=19$m=19456,t=2,p=1$z8SwgxHO7CmYrc1HnYQ8vA$oEcqy2z5+DlRN9F3LJvY11ecfJdpvtoVk0LsWSQwo70"
 passwordHint: "The demo password is TestPass123! in local verification environments."
 ---
 
+import cover from "./cover.svg";
+import body from "./body.svg";
+import Gallery from "@components/Gallery.astro";
+
 SECRET_PROTECTED_GALLERY_BODY_MARKER
+
+<Gallery
+  images={[
+    { src: cover, alt: "Protected cover", caption: "Protected cover" },
+    { src: body, alt: "Protected body", caption: "Protected body" },
+  ]}
+/>

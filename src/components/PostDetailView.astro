@@ -13,6 +13,7 @@ import type { PostRemarkMeta } from "@/types/content";
 import type { PostPageProps } from "@/types/post";
 import { getSeriesPosts } from "@utils/content-utils";
 import { getPostDisplayTitle } from "@utils/protected-display";
+import { resolveProtectedAssetUrl } from "@utils/protected-media";
 import { getPostUrlBySlug } from "@utils/url-utils";
 
 type Props = PostPageProps;
@@ -22,7 +23,13 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const meta = remarkPluginFrontmatter as PostRemarkMeta;
 const words = Math.max(0, Math.round(Number(meta.words ?? 0)));
 const minutes = Math.max(1, Math.round(Number(meta.minutes ?? 1)));
-const hasCover = Boolean(entry.data.image);
+const protectedCoverUrl =
+  entry.data.protected && entry.data.image
+    ? resolveProtectedAssetUrl("post", entry.data.slug, entry.data.image)
+    : null;
+const hasCover =
+  Boolean(entry.data.image) &&
+  (!entry.data.protected || Boolean(protectedCoverUrl));
 const seriesData = await getSeriesPosts(entry);
 const lastModified =
   entry.data.updated && entry.data.updated > entry.data.published
@@ -83,13 +90,22 @@ const nextTitle = next ? getPostDisplayTitle(next) : "";
         class="mb-8 overflow-hidden rounded-box"
         data-pagefind-ignore
       >
-        <PostImage
-          src={entry.data.image}
-          postSlug={entry.data.slug}
-          alt={i18n(I18nKey.coverImageAlt, { title: entry.data.title })}
-          class="max-h-112 w-full"
-          loading="eager"
-        />
+        {protectedCoverUrl ? (
+          <img
+            src={protectedCoverUrl}
+            alt={i18n(I18nKey.coverImageAlt, { title: entry.data.title })}
+            class="max-h-112 w-full object-cover"
+            loading="eager"
+          />
+        ) : (
+          <PostImage
+            src={entry.data.image}
+            postSlug={entry.data.slug}
+            alt={i18n(I18nKey.coverImageAlt, { title: entry.data.title })}
+            class="max-h-112 w-full"
+            loading="eager"
+          />
+        )}
       </div>
     )}
 

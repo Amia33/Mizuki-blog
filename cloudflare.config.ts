@@ -1,4 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
+import { PROTECTED_ASSETS_BUCKET_NAME } from "./src/constants/protected.ts";
 import * as entrypoint from "@astrojs/cloudflare/entrypoints/server" with { type: "cf-worker" };
 
 const SECRET_STORE_ID = "c5b03c1fc22547d0bb1ee70629d4b6dd";
@@ -18,6 +19,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       SESSION: bindings.kv({ id: "99f702eac64c427eb2a2a242eb16c3ba" }),
       IMAGES: bindings.images(),
+      PROTECTED_ASSETS: bindings.r2({ name: PROTECTED_ASSETS_BUCKET_NAME }),
       AUTH_DB: bindings.d1({ id: "08239fa0-71ab-443c-8250-fc63abc98802" }),
       UNLOCK_LIMITER: bindings.rateLimit({
         namespace: "2886",
