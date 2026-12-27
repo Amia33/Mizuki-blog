@@ -126,4 +126,17 @@ export const enUS: Record<I18nKey, string> = {
   siteInfoSystem: "System",
   siteInfoExpand: "Expand details",
   siteInfoCollapse: "Collapse details",
+  protectedContentTitle: "Protected content",
+  protectedContentDescription:
+    "This content is protected and requires a password to view.",
+  protectedContentTag: "protected",
+  unlockTitle: "Protected content",
+  unlockHintLabel: "Hint",
+  unlockPasswordPlaceholder: "Enter password",
+  unlockSubmit: "Unlock",
+  unlockTurnstileLoading: "Loading verification...",
+  unlockTurnstileError: "Verification failed. Please reload the page.",
+  unlockInvalidPassword: "Incorrect password. Please try again.",
+  unlockRateLimited: "Too many attempts. Please wait and try again.",
+  unlockUnavailable: "Service temporarily unavailable. Please try again later.",
 };

@@ -4,6 +4,7 @@ import { siteConfig } from "@/config";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getSortedPosts } from "@utils/content-utils";
+import { getPostDisplayTitle } from "@utils/protected-display";
 import {
   formatMonthDay,
   getDatePartsInTimezone,
@@ -32,7 +33,7 @@ const calendarPosts = [...(await getSortedPosts())]
   .map((post) => {
     const parts = getDatePartsInTimezone(post.data.published);
     return {
-      title: post.data.title,
+      title: getPostDisplayTitle(post),
       url: getPostUrlBySlug(post.data.slug),
       key: parts.key,
       year: parts.year,

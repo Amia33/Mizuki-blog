@@ -9,6 +9,11 @@ import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import { satteri } from "@astrojs/markdown-satteri";
 import { siteLang } from "./src/constants/site.ts";
+import {
+  PROTECTED_SESSION_COOKIE_NAME,
+  PROTECTED_SESSION_COOKIE_NAME_DEV,
+  PROTECTED_SESSION_TTL_SECONDS,
+} from "./src/constants/protected.ts";
 import { enUS } from "./src/i18n/languages/en-US.ts";
 import { jaJP } from "./src/i18n/languages/ja-JP.ts";
 import { zhTW } from "./src/i18n/languages/zh-TW.ts";
@@ -29,7 +34,9 @@ export default defineConfig({
   integrations: [
     expressiveCode(),
     mdx(),
-    sitemap(),
+    sitemap({
+      filter: (page) => !new URL(page).pathname.startsWith("/unlock/"),
+    }),
     icon({
       include: {
         lucide: ["*"],
@@ -79,6 +86,18 @@ export default defineConfig({
       fallbacks: ["monospace"],
     },
   ],
+  session: {
+    cookie: {
+      name:
+        process.env.NODE_ENV === "production"
+          ? PROTECTED_SESSION_COOKIE_NAME
+          : PROTECTED_SESSION_COOKIE_NAME_DEV,
+      path: "/",
+      sameSite: "lax",
+      maxAge: PROTECTED_SESSION_TTL_SECONDS,
+    },
+    ttl: PROTECTED_SESSION_TTL_SECONDS,
+  },
   adapter: cloudflare(),
   vite: {
     define: {

@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import type { PostEntry } from "@/types/content";
+import { getPostDisplayTitle } from "@utils/protected-display";
 import { getPostUrlBySlug } from "@utils/url-utils";
 
 interface Props {
@@ -48,7 +49,7 @@ const { seriesName, posts, currentSlug } = Astro.props;
                   {index + 1}
                 </span>
                 <span class="min-w-0 flex-1 truncate text-sm font-bold">
-                  {post.data.title}
+                  {getPostDisplayTitle(post)}
                 </span>
                 <span class="badge badge-primary badge-sm shrink-0">
                   {i18n(I18nKey.seriesThisArticle)}
@@ -59,13 +60,13 @@ const { seriesName, posts, currentSlug } = Astro.props;
                 href={getPostUrlBySlug(post.data.slug)}
                 class="series-nav-item"
                 title={partLabel}
-                aria-label={`${partLabel}: ${post.data.title}`}
+                aria-label={`${partLabel}: ${getPostDisplayTitle(post)}`}
               >
                 <span class="bg-base-200 text-primary flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold">
                   {index + 1}
                 </span>
                 <span class="min-w-0 flex-1 truncate text-sm font-bold">
-                  {post.data.title}
+                  {getPostDisplayTitle(post)}
                 </span>
                 <Icon
                   name="lucide:chevron-right"

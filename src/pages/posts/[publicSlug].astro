@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from "astro";
+import PostDetailView from "@components/PostDetailView.astro";
+import type { PostPageProps } from "@/types/post";
+import { getSortedPosts } from "@utils/content-utils";
+
+export const prerender = true;
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const posts = (await getSortedPosts()).filter((post) => !post.data.protected);
+  const standalone = posts.filter((post) => post.data.series.trim() === "");
+
+  return posts.map((entry) => {
+    const standaloneIndex = standalone.findIndex(
+      (post) => post.data.slug === entry.data.slug,
+    );
+    return {
+      params: { publicSlug: entry.data.slug },
+      props: {
+        entry,
+        prev: standaloneIndex > 0 ? standalone[standaloneIndex - 1] : undefined,
+        next:
+          standaloneIndex >= 0 && standaloneIndex + 1 < standalone.length
+            ? standalone[standaloneIndex + 1]
+            : undefined,
+      },
+    };
+  });
+};
+
+const props = Astro.props as PostPageProps;
+---
+
+<PostDetailView {...props} />

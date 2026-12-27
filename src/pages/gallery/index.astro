@@ -7,18 +7,27 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { formatDate } from "@utils/date-utils";
 import { getAlbums, resolveGalleryCover } from "@utils/gallery-utils";
+import { getGalleryDisplay } from "@utils/protected-display";
 import { url } from "@utils/url-utils";
 
 const albums = await getAlbums();
 const albumCards = await Promise.all(
-  albums.map(async (album) => ({
-    album,
-    cover: await resolveGalleryCover(album),
-  })),
+  albums.map(async (album) => {
+    const display = getGalleryDisplay(album);
+    return {
+      album,
+      display,
+      cover: display.isProtected ? undefined : await resolveGalleryCover(album),
+    };
+  }),
 );
-const allTags = [...new Set(albums.flatMap((album) => album.data.tags))].sort(
-  (a, b) => a.localeCompare(b),
-);
+const allTags = [
+  ...new Set(
+    albums
+      .filter((album) => !album.data.protected)
+      .flatMap((album) => album.data.tags),
+  ),
+].sort((a, b) => a.localeCompare(b));
 const title = i18n(I18nKey.gallery);
 const description = i18n(I18nKey.galleryDescription);
 ---
@@ -78,13 +87,14 @@ const description = i18n(I18nKey.galleryDescription);
         data-pagefind-body
         data-pagefind-filter="type:gallery"
       >
-        {albumCards.map(({ album, cover }) => {
+        {albumCards.map(({ album, display, cover }) => {
           const detailUrl = url(`/gallery/${album.data.slug}`);
+          const coverUrl = display.isProtected ? url(display.cover) : undefined;
           const searchText = [
-            album.data.title,
-            album.data.description,
-            album.data.location,
-            album.data.tags.join(" "),
+            display.title,
+            display.description,
+            display.isProtected ? "" : album.data.location,
+            display.tags.join(" "),
           ]
             .join(" ")
             .toLowerCase();
@@ -94,27 +104,34 @@ const description = i18n(I18nKey.galleryDescription);
               class="gallery-card"
               data-gallery-album
               data-gallery-slug={album.data.slug}
-              data-pagefind-title={album.data.title}
-              data-tags={JSON.stringify(album.data.tags)}
+              data-pagefind-title={display.title}
+              data-tags={JSON.stringify(display.tags)}
               data-search-text={searchText}
             >
               <a
                 href={detailUrl}
                 class="group relative block aspect-2/1 overflow-hidden"
-                aria-label={album.data.title}
+                aria-label={display.title}
               >
-                {cover ? (
+                {display.isProtected ? (
+                  <img
+                    src={coverUrl}
+                    alt={display.title}
+                    class="media-zoom object-cover"
+                    loading="lazy"
+                  />
+                ) : cover ? (
                   typeof cover === "string" ? (
                     <img
                       src={cover}
-                      alt={album.data.title}
+                      alt={display.title}
                       class="media-zoom object-cover"
                       loading="lazy"
                     />
                   ) : (
                     <Image
                       src={cover}
-                      alt={album.data.title}
+                      alt={display.title}
                       class="media-zoom object-cover"
                     />
                   )
@@ -136,17 +153,17 @@ const description = i18n(I18nKey.galleryDescription);
                   href={detailUrl}
                   class="text-lg font-bold transition hover:text-primary"
                 >
-                  {album.data.title}
+                  {display.title}
                 </a>
 
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/55">
-                  {album.data.date && (
+                  {!display.isProtected && album.data.date && (
                     <span class="inline-flex items-center gap-1">
                       <Icon name="lucide:calendar-days" class="size-3.5" />
                       {formatDate(album.data.date, siteConfig.lang)}
                     </span>
                   )}
-                  {album.data.location && (
+                  {!display.isProtected && album.data.location && (
                     <span class="inline-flex items-center gap-1">
                       <Icon name="lucide:map-pin" class="size-3.5" />
                       {album.data.location}
@@ -154,9 +171,9 @@ const description = i18n(I18nKey.galleryDescription);
                   )}
                 </div>
 
-                {album.data.tags.length > 0 && (
+                {display.tags.length > 0 && (
                   <div class="flex flex-wrap gap-1.5">
-                    {album.data.tags.map((tag) => (
+                    {display.tags.map((tag) => (
                       <span class="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
                         {tag}
                       </span>
@@ -164,9 +181,9 @@ const description = i18n(I18nKey.galleryDescription);
                   </div>
                 )}
 
-                {album.data.description && (
+                {display.description && (
                   <p class="line-clamp-2 text-sm text-base-content/65">
-                    {album.data.description}
+                    {display.description}
                   </p>
                 )}
 

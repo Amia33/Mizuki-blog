@@ -1,0 +1,50 @@
+---
+export const prerender = false;
+
+import { env } from "cloudflare:workers";
+import PostDetailView from "@components/PostDetailView.astro";
+import type { PostPageProps } from "@/types/post";
+import { getSortedPosts } from "@utils/content-utils";
+import { checkUnlockAccess } from "@utils/protected-auth";
+import { renderNotFound } from "@utils/protected-http";
+import { getPostBySlug } from "@utils/protected-content";
+
+const rawSlug = Astro.params.dynamicSlug;
+const slug = rawSlug ? decodeURIComponent(rawSlug) : "";
+if (!slug) return renderNotFound(env.ASSETS, Astro.url);
+
+const entry = await getPostBySlug(slug);
+if (!entry) return renderNotFound(env.ASSETS, Astro.url);
+
+if (entry.data.protected) {
+  const allowed = await checkUnlockAccess(
+    env.AUTH_DB,
+    Astro.session as never,
+    "post",
+    slug,
+  );
+  if (!allowed) {
+    return Astro.redirect(`/unlock/post/${slug}`, 302);
+  }
+  Astro.response.headers.set("Cache-Control", "private, max-age=60");
+  Astro.response.headers.set("Vary", "Cookie");
+  Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  Astro.response.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+}
+
+const posts = await getSortedPosts();
+const standalone = posts.filter((post) => post.data.series.trim() === "");
+const standaloneIndex = standalone.findIndex(
+  (post) => post.data.slug === entry.data.slug,
+);
+const props: PostPageProps = {
+  entry,
+  prev: standaloneIndex > 0 ? standalone[standaloneIndex - 1] : undefined,
+  next:
+    standaloneIndex >= 0 && standaloneIndex + 1 < standalone.length
+      ? standalone[standaloneIndex + 1]
+      : undefined,
+};
+---
+
+<PostDetailView {...props} />

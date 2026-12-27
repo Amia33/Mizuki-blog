@@ -1,3 +1,8 @@
+import {
+  PROTECTED_PLACEHOLDER_COVER,
+  PROTECTED_SESSION_TTL_SECONDS,
+} from "./constants/protected";
+import type { ProtectedContentConfig } from "./types/config";
 import avatar from "./assets/avatar.webp";
 import banner from "./assets/banner.webp";
 import { siteLang } from "./constants/site";
@@ -165,3 +170,9 @@ export const timelineConfig: TimelineConfig = {
 };
 
 export const analyticsConfig: AnalyticsConfig = siteConfig.analytics;
+
+export const protectedContentConfig: ProtectedContentConfig = {
+  turnstileSiteKey: "0x4AAAAAAHDpCtT54EV0qopV",
+  sessionTtlSeconds: PROTECTED_SESSION_TTL_SECONDS,
+  placeholderCover: PROTECTED_PLACEHOLDER_COVER,
+};

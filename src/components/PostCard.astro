@@ -3,7 +3,8 @@ import { Icon } from "astro-icon/components";
 import type { PostCardProps } from "@/types/post";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { getTagUrl } from "@utils/url-utils";
+import { getPostDisplay } from "@utils/protected-display";
+import { getTagUrl, url } from "@utils/url-utils";
 import PostImage from "./misc/PostImage.astro";
 import PostMeta from "./PostMeta.astro";
 
@@ -12,7 +13,7 @@ type Props = PostCardProps;
 const {
   entry,
   title,
-  url,
+  url: postUrl,
   published,
   updated,
   tags,
@@ -23,7 +24,15 @@ const {
   class: className,
   style,
 } = Astro.props;
-const hasCover = Boolean(image);
+const display = getPostDisplay(entry);
+const displayTitle = display.isProtected ? display.title : title;
+const displayTags = display.isProtected ? display.tags : tags;
+const displayCategory = display.isProtected ? display.category : category;
+const displayDescription = display.isProtected
+  ? display.description
+  : description;
+const hasCover = display.isProtected ? true : Boolean(image);
+const placeholderCover = url(display.cover);
 const isPinned = priority > 0;
 ---
 
@@ -45,10 +54,10 @@ const isPinned = priority > 0;
         </span>
       )}
       <a
-        href={url}
+        href={postUrl}
         class="block text-2xl font-bold leading-tight transition hover:text-primary"
       >
-        {title}
+        {displayTitle}
       </a>
     </div>
 
@@ -56,19 +65,19 @@ const isPinned = priority > 0;
       class="mt-3"
       published={published}
       updated={updated}
-      tags={tags}
-      category={category}
+      tags={displayTags}
+      category={displayCategory}
       hideTags
       hideUpdateDate
     />
 
     <p class="mt-3 line-clamp-2 text-base-content/75">
-      {description || i18n(I18nKey.noDescription)}
+      {displayDescription || i18n(I18nKey.noDescription)}
     </p>
 
     <div class="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-      {tags.length > 0 ? (
-        tags.map((tag) => (
+      {displayTags.length > 0 ? (
+        displayTags.map((tag) => (
           <a
             href={getTagUrl(tag)}
             class="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-2.5 py-1 font-medium transition"
@@ -84,16 +93,25 @@ const isPinned = priority > 0;
 
   {hasCover && (
     <a
-      href={url}
-      aria-label={title}
+      href={postUrl}
+      aria-label={displayTitle}
       class="group rounded-box relative m-4 aspect-video overflow-hidden md:absolute md:top-1/2 md:right-3 md:m-0 md:w-(--post-cover-width) md:-translate-y-1/2"
     >
-      <PostImage
-        src={image}
-        postSlug={entry.data.slug}
-        alt={i18n(I18nKey.coverImageAlt, { title })}
-        class="media-zoom"
-      />
+      {display.isProtected ? (
+        <img
+          src={placeholderCover}
+          alt={displayTitle}
+          class="media-zoom h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <PostImage
+          src={image}
+          postSlug={entry.data.slug}
+          alt={i18n(I18nKey.coverImageAlt, { title: displayTitle })}
+          class="media-zoom"
+        />
+      )}
       <span class="media-overlay">
         <Icon
           name="lucide:chevron-right"
@@ -105,8 +123,8 @@ const isPinned = priority > 0;
 
   {!hasCover && (
     <a
-      href={url}
-      aria-label={title}
+      href={postUrl}
+      aria-label={displayTitle}
       class="rounded-box bg-base-200 text-primary hover:bg-base-300 hidden items-center justify-center p-3 transition active:scale-95 md:absolute md:inset-y-3 md:right-3 md:flex md:w-14"
     >
       <Icon name="lucide:chevron-right" class="size-6" />

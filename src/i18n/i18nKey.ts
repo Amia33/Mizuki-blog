@@ -137,6 +137,19 @@ enum I18nKey {
   siteInfoSystem = "siteInfoSystem",
   siteInfoExpand = "siteInfoExpand",
   siteInfoCollapse = "siteInfoCollapse",
+
+  protectedContentTitle = "protectedContentTitle",
+  protectedContentDescription = "protectedContentDescription",
+  protectedContentTag = "protectedContentTag",
+  unlockTitle = "unlockTitle",
+  unlockHintLabel = "unlockHintLabel",
+  unlockPasswordPlaceholder = "unlockPasswordPlaceholder",
+  unlockSubmit = "unlockSubmit",
+  unlockTurnstileLoading = "unlockTurnstileLoading",
+  unlockTurnstileError = "unlockTurnstileError",
+  unlockInvalidPassword = "unlockInvalidPassword",
+  unlockRateLimited = "unlockRateLimited",
+  unlockUnavailable = "unlockUnavailable",
 }
 
 export default I18nKey;

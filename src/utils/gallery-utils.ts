@@ -41,6 +41,12 @@ export async function getAlbumBySlug(
   return albums.find((album) => album.data.slug === slug);
 }
 
+export async function getGalleryBySlug(
+  slug: string,
+): Promise<GalleryEntry | undefined> {
+  return getAlbumBySlug(slug);
+}
+
 export async function resolveGalleryCover(
   album: GalleryEntry,
 ): Promise<ImageMetadata | string | undefined> {

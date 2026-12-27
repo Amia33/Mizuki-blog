@@ -11,30 +11,9 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { PostRemarkMeta } from "@/types/content";
 import type { PostPageProps } from "@/types/post";
-import { getSeriesPosts, getSortedPosts } from "@utils/content-utils";
+import { getSeriesPosts } from "@utils/content-utils";
+import { getPostDisplayTitle } from "@utils/protected-display";
 import { getPostUrlBySlug } from "@utils/url-utils";
-
-export async function getStaticPaths() {
-  const posts = await getSortedPosts();
-  const standalone = posts.filter((post) => post.data.series.trim() === "");
-
-  return posts.map((entry) => {
-    const standaloneIndex = standalone.findIndex(
-      (post) => post.data.slug === entry.data.slug,
-    );
-    return {
-      params: { slug: entry.data.slug },
-      props: {
-        entry,
-        prev: standaloneIndex > 0 ? standalone[standaloneIndex - 1] : undefined,
-        next:
-          standaloneIndex >= 0 && standaloneIndex + 1 < standalone.length
-            ? standalone[standaloneIndex + 1]
-            : undefined,
-      },
-    };
-  });
-}
 
 type Props = PostPageProps;
 
@@ -49,6 +28,8 @@ const lastModified =
   entry.data.updated && entry.data.updated > entry.data.published
     ? entry.data.updated
     : entry.data.published;
+const prevTitle = prev ? getPostDisplayTitle(prev) : "";
+const nextTitle = next ? getPostDisplayTitle(next) : "";
 ---
 
 <MainGridLayout
@@ -146,7 +127,7 @@ const lastModified =
           />
           <span class="min-w-0">
             <span class="post-nav-label">{i18n(I18nKey.previous)}</span>
-            <span class="post-nav-title">{prev.data.title}</span>
+            <span class="post-nav-title">{prevTitle}</span>
           </span>
         </a>
       ) : (
@@ -160,7 +141,7 @@ const lastModified =
         >
           <span class="min-w-0">
             <span class="post-nav-label">{i18n(I18nKey.next)}</span>
-            <span class="post-nav-title">{next.data.title}</span>
+            <span class="post-nav-title">{nextTitle}</span>
           </span>
           <Icon
             name="lucide:chevron-right"

@@ -43,3 +43,9 @@ export type ProfileConfig = {
   name: string;
   bio: string;
 };
+
+export type ProtectedContentConfig = {
+  turnstileSiteKey: string;
+  sessionTtlSeconds: number;
+  placeholderCover: string;
+};

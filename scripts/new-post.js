@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { confirm, input } from "@inquirer/prompts";
+import {
+  escapeYamlString,
+  promptProtectedFrontmatter,
+  protectedFrontmatterLines,
+} from "./lib/protected.js";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -14,10 +19,6 @@ function titleFromSlug(slug) {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-function escapeYamlString(value) {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
 function parseTags(value) {
@@ -67,6 +68,8 @@ const draft = await confirm({
   default: true,
 });
 
+const protection = await promptProtectedFrontmatter();
+
 const targetDir = path.join("./src/content/posts", slug);
 const fullPath = path.join(targetDir, "index.mdx");
 
@@ -75,6 +78,10 @@ if (!fs.existsSync(targetDir)) {
 }
 
 const tags = parseTags(tagsInput);
+const protectionLines = protectedFrontmatterLines(protection);
+const protectedBlock = protectionLines.length
+  ? `\n${protectionLines.join("\n")}`
+  : "";
 
 const content = `---
 title: "${escapeYamlString(title)}"
@@ -84,7 +91,7 @@ description: "${escapeYamlString(description)}"
 image: ""
 tags: ${JSON.stringify(tags)}
 category: "${escapeYamlString(category)}"
-draft: ${draft}
+draft: ${draft}${protectedBlock}
 ---
 
 Write your post content here.

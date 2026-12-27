@@ -8,16 +8,8 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import type { GalleryEntry } from "@/types/content";
 import { formatDate } from "@utils/date-utils";
-import { getAlbums, resolveGalleryCover } from "@utils/gallery-utils";
+import { resolveGalleryCover } from "@utils/gallery-utils";
 import { url } from "@utils/url-utils";
-
-export async function getStaticPaths() {
-  const albums = await getAlbums();
-  return albums.map((album) => ({
-    params: { slug: album.data.slug },
-    props: { album },
-  }));
-}
 
 interface Props {
   album: GalleryEntry;

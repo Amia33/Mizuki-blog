@@ -126,4 +126,19 @@ export const jaJP: Record<I18nKey, string> = {
   siteInfoSystem: "システム",
   siteInfoExpand: "詳細を開く",
   siteInfoCollapse: "詳細を閉じる",
+  protectedContentTitle: "保護されたコンテンツ",
+  protectedContentDescription:
+    "このコンテンツは保護されています。閲覧にはパスワードが必要です。",
+  protectedContentTag: "保護",
+  unlockTitle: "保護されたコンテンツ",
+  unlockHintLabel: "ヒント",
+  unlockPasswordPlaceholder: "パスワードを入力",
+  unlockSubmit: "ロック解除",
+  unlockTurnstileLoading: "認証を読み込み中...",
+  unlockTurnstileError: "認証に失敗しました。ページを再読み込みしてください。",
+  unlockInvalidPassword:
+    "パスワードが正しくありません。もう一度お試しください。",
+  unlockRateLimited: "試行回数が多すぎます。しばらく待ってからお試しください。",
+  unlockUnavailable:
+    "サービスが一時的に利用できません。後でもう一度お試しください。",
 };

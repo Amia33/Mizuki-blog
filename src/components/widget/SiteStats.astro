@@ -17,7 +17,7 @@ type Props = WidgetComponentProps;
 
 const { class: className, style, widgetConfig } = Astro.props;
 
-const posts = await getSortedPosts();
+const posts = (await getSortedPosts()).filter((post) => !post.data.protected);
 const categories = await getCategoryList();
 const tags = await getTagList();
 const stats = await Promise.all(posts.map(async (post) => getPostStats(post)));

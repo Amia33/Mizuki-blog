@@ -64,7 +64,11 @@ export async function getSeriesPosts(currentPost: PostEntry): Promise<{
 
   const allPosts = await getSortedPosts();
   const posts = allPosts
-    .filter((post) => post.data.series.trim() === seriesName)
+    .filter(
+      (post) =>
+        post.data.series.trim() === seriesName &&
+        (!post.data.protected || post.data.slug === currentPost.data.slug),
+    )
     .sort(sortBySeriesOrder);
   const currentIndex = posts.findIndex(
     (post) => post.data.slug === currentPost.data.slug,
@@ -76,6 +80,7 @@ export async function getSeriesList(): Promise<Series[]> {
   const allPosts = await getSortedPosts();
   const groupMap = new Map<string, PostEntry[]>();
   for (const post of allPosts) {
+    if (post.data.protected) continue;
     const name = post.data.series.trim();
     if (!name) continue;
     const list = groupMap.get(name) ?? [];
@@ -110,7 +115,7 @@ export async function getPostStats(post: PostEntry): Promise<PostStats> {
 export async function getTagList(): Promise<Tag[]> {
   const allBlogPosts = await getCollection(
     "posts",
-    ({ data }) => data.draft !== true,
+    ({ data }) => data.draft !== true && !data.protected,
   );
   const countMap: Record<string, number> = {};
   for (const post of allBlogPosts) {
@@ -129,7 +134,7 @@ export async function getTagList(): Promise<Tag[]> {
 export async function getCategoryList(): Promise<Category[]> {
   const allBlogPosts = await getCollection(
     "posts",
-    ({ data }) => data.draft !== true,
+    ({ data }) => data.draft !== true && !data.protected,
   );
   const count: Record<string, number> = {};
 

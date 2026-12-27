@@ -4,7 +4,7 @@ import { siteConfig } from "@/config";
 import { getSortedPosts } from "@utils/content-utils";
 
 export const GET: APIRoute = async (context) => {
-  const posts = await getSortedPosts();
+  const posts = (await getSortedPosts()).filter((post) => !post.data.protected);
 
   return rss({
     title: siteConfig.title,

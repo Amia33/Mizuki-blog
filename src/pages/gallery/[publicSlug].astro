@@ -1,0 +1,20 @@
+---
+import type { GetStaticPaths } from "astro";
+import GalleryDetailView from "@components/GalleryDetailView.astro";
+import type { GalleryEntry } from "@/types/content";
+import { getAlbums } from "@utils/gallery-utils";
+
+export const prerender = true;
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const albums = (await getAlbums()).filter((album) => !album.data.protected);
+  return albums.map((album) => ({
+    params: { publicSlug: album.data.slug },
+    props: { album },
+  }));
+};
+
+const { album } = Astro.props as { album: GalleryEntry };
+---
+
+<GalleryDetailView album={album} />

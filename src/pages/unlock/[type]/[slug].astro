@@ -1,0 +1,249 @@
+---
+import type { GetStaticPaths } from "astro";
+import { markdownToHtml } from "satteri";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { protectedContentConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { getProtectedEntries } from "@utils/protected-content";
+
+export const prerender = true;
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const targets = await getProtectedEntries();
+  return targets.map(({ type, entry }) => ({
+    params: { type, slug: entry.data.slug },
+    props: { hint: entry.data.passwordHint ?? "" },
+  }));
+};
+
+const { type, slug } = Astro.params;
+const { hint } = Astro.props as { hint: string };
+const hintHtml = hint.trim() ? markdownToHtml(hint).html : "";
+const placeholderTitle = i18n(I18nKey.protectedContentTitle);
+---
+
+<MainGridLayout
+  title={i18n(I18nKey.unlockTitle)}
+  description={i18n(I18nKey.protectedContentDescription)}
+>
+  <div class="card-base p-6 md:p-8" data-pagefind-ignore>
+    <div class="mx-auto flex max-w-xl flex-col gap-5">
+      <div class="flex items-center gap-3">
+        <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-6"
+            aria-hidden="true"
+          >
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold md:text-3xl">{placeholderTitle}</h1>
+          <p class="mt-1 text-sm text-base-content/60">
+            {i18n(I18nKey.protectedContentDescription)}
+          </p>
+        </div>
+      </div>
+
+      {hintHtml && (
+        <div class="bg-base-200/60 rounded-box p-4">
+          <span class="text-xs font-semibold uppercase tracking-wide text-base-content/50">
+            {i18n(I18nKey.unlockHintLabel)}
+          </span>
+          <div class="markdown-content mt-2" set:html={hintHtml} />
+        </div>
+      )}
+
+      <form
+        id="unlock-form"
+        class="flex flex-col gap-4"
+        data-type={type}
+        data-slug={slug}
+        data-sitekey={protectedContentConfig.turnstileSiteKey}
+        data-error-invalid={i18n(I18nKey.unlockInvalidPassword)}
+        data-error-rate={i18n(I18nKey.unlockRateLimited)}
+        data-error-unavailable={i18n(I18nKey.unlockUnavailable)}
+        data-error-turnstile={i18n(I18nKey.unlockTurnstileError)}
+      >
+        <label class="form-control w-full">
+          <span class="label-text mb-1">
+            {i18n(I18nKey.unlockPasswordPlaceholder)}
+          </span>
+          <input
+            id="unlock-password"
+            name="password"
+            type="password"
+            class="input input-bordered w-full"
+            placeholder={i18n(I18nKey.unlockPasswordPlaceholder)}
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+        </label>
+
+        <div id="turnstile-widget" class="min-h-16"></div>
+        <p id="turnstile-loading" class="text-xs text-base-content/50">
+          {i18n(I18nKey.unlockTurnstileLoading)}
+        </p>
+
+        <p
+          id="unlock-error"
+          class="alert alert-error hidden text-sm"
+          role="alert"
+        ></p>
+
+        <button
+          id="unlock-submit"
+          type="submit"
+          class="btn btn-primary"
+          disabled
+        >
+          {i18n(I18nKey.unlockSubmit)}
+        </button>
+      </form>
+    </div>
+  </div>
+</MainGridLayout>
+
+<script
+  is:inline
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+  async
+  defer
+></script>
+<script is:inline>
+  (function () {
+    const form = document.getElementById("unlock-form");
+    if (!form) return;
+    const passwordInput = document.getElementById("unlock-password");
+    const submitButton = document.getElementById("unlock-submit");
+    const errorBox = document.getElementById("unlock-error");
+    const loadingText = document.getElementById("turnstile-loading");
+    const widgetContainer = document.getElementById("turnstile-widget");
+    const messages = {
+      invalid: form.dataset.errorInvalid || "Invalid password.",
+      rate: form.dataset.errorRate || "Too many attempts.",
+      unavailable: form.dataset.errorUnavailable || "Temporarily unavailable.",
+      turnstile: form.dataset.errorTurnstile || "Verification failed.",
+    };
+    let turnstileToken = "";
+    let widgetId = null;
+    let initialized = false;
+
+    function showError(message) {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+      if (!errorBox) return;
+      errorBox.textContent = "";
+      errorBox.classList.add("hidden");
+    }
+
+    function setToken(token) {
+      turnstileToken = token || "";
+      if (submitButton) submitButton.disabled = !turnstileToken;
+      if (loadingText) loadingText.classList.add("hidden");
+    }
+
+    function resetChallenge() {
+      turnstileToken = "";
+      if (submitButton) submitButton.disabled = true;
+      if (window.turnstile && widgetId !== null) {
+        try {
+          window.turnstile.reset(widgetId);
+        } catch {}
+      }
+    }
+
+    function initTurnstile() {
+      if (initialized) return;
+      if (!window.turnstile || !widgetContainer) {
+        window.setTimeout(initTurnstile, 100);
+        return;
+      }
+      initialized = true;
+      widgetId = window.turnstile.render(widgetContainer, {
+        sitekey: form.dataset.sitekey,
+        callback: (token) => setToken(token),
+        "expired-callback": () => resetChallenge(),
+        "error-callback": () => {
+          resetChallenge();
+          showError(messages.turnstile);
+        },
+        "timeout-callback": () => resetChallenge(),
+      });
+    }
+
+    initTurnstile();
+    window.setTimeout(function () {
+      if (!initialized) {
+        if (loadingText) loadingText.classList.add("hidden");
+        showError(messages.turnstile);
+      }
+    }, 10000);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearError();
+      const password = passwordInput ? passwordInput.value : "";
+      if (!password || !turnstileToken) return;
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const response = await fetch("/api/unlock", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: form.dataset.type,
+            slug: form.dataset.slug,
+            password,
+            turnstileToken,
+          }),
+        });
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {}
+        if (
+          response.ok &&
+          data &&
+          data.ok === true &&
+          typeof data.redirect === "string" &&
+          data.redirect.startsWith("/") &&
+          !data.redirect.startsWith("//")
+        ) {
+          window.location.assign(data.redirect);
+          return;
+        }
+        if (
+          response.status === 429 ||
+          (data && data.error === "rate_limited")
+        ) {
+          showError(messages.rate);
+        } else if (
+          response.status >= 500 ||
+          (data && data.error === "unavailable")
+        ) {
+          showError(messages.unavailable);
+        } else {
+          showError(messages.invalid);
+        }
+      } catch {
+        showError(messages.unavailable);
+      }
+      resetChallenge();
+    });
+  })();
+</script>
