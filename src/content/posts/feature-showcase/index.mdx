@@ -17,12 +17,15 @@ priority: 10
 import Alert from "@components/mdx/Alert.astro";
 import Badge from "@components/mdx/Badge.astro";
 import ImageGrid from "@components/mdx/ImageGrid.astro";
+import Spoiler from "@components/mdx/Spoiler.astro";
 import StepItem from "@components/mdx/StepItem.astro";
 import Steps from "@components/mdx/Steps.astro";
 import Timeline from "@components/mdx/Timeline.astro";
 import TimelineItem from "@components/mdx/TimelineItem.astro";
+import Video from "@components/mdx/Video.astro";
 import bodyImage from "./body.jpg";
 import coverImage from "./cover.jpg";
+import demoVideo from "./demo.mp4";
 
 Welcome to the **Feature Showcase** post. This page exercises the theme's layout, typography, components, and plugins so the template can be verified end to end.
 
@@ -90,7 +93,18 @@ The image above uses a relative MDX path and is optimized by Astro. PhotoSwipe o
   ]}
 />
 
+## Video
+
+<Video
+  src={demoVideo}
+  poster={coverImage}
+  title="Feature showcase video"
+  caption="A tiny local MP4 played by Video.js."
+/>
+
 ## MDX helpers
+
+<Spoiler>The answer is 42.</Spoiler>
 
 <Badge type="info">New</Badge>
 

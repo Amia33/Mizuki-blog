@@ -51,6 +51,8 @@ export const jaJP: Record<I18nKey, string> = {
   alertSuccess: "成功",
   alertWarning: "警告",
   alertError: "エラー",
+  spoilerReveal: "ネタバレを表示",
+  videoFallback: "動画を開く",
   coverImageAlt: "{title} のカバー画像",
   profileAboutLabel: "About ページへ移動",
   profileImageAlt: "{name} のプロフィール画像",

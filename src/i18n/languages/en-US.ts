@@ -51,6 +51,8 @@ export const enUS: Record<I18nKey, string> = {
   alertSuccess: "Success",
   alertWarning: "Warning",
   alertError: "Error",
+  spoilerReveal: "Reveal spoiler",
+  videoFallback: "Open video",
   coverImageAlt: "Cover image for {title}",
   profileAboutLabel: "Go to About page",
   profileImageAlt: "Profile image of {name}",

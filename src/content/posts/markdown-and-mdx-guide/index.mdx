@@ -43,6 +43,35 @@ CJK text renders with the configured Traditional Chinese font subset. Emphasis w
   MDX.
 </Alert>
 
+## Video and spoiler
+
+Use the `Video` component for local video assets or R2-hosted files. Only
+imported local paths, root-relative paths, and the configured R2 host are
+accepted; third-party embed URLs are rejected.
+
+```mdx
+import Video from "@components/mdx/Video.astro";
+import clip from "./clip.mp4";
+import poster from "./poster.webp";
+
+<Video
+  src={clip}
+  poster={poster}
+  title="Demo video"
+  caption="Optional caption"
+/>
+```
+
+Protected posts can use the same relative import pattern: their video asset is
+served through the protected media route after unlock. The `Spoiler` component
+is a visual reveal for MDX content:
+
+```mdx
+import Spoiler from "@components/mdx/Spoiler.astro";
+
+<Spoiler>Hidden text</Spoiler>
+```
+
 ## Quotes and links
 
 > Markdown and MDX give you a clean authoring format with Astro's component model when you need it.

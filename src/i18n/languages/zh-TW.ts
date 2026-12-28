@@ -51,6 +51,8 @@ export const zhTW: Record<I18nKey, string> = {
   alertSuccess: "成功",
   alertWarning: "警告",
   alertError: "錯誤",
+  spoilerReveal: "顯示劇透",
+  videoFallback: "開啟影片",
   coverImageAlt: "{title} 的封面圖片",
   profileAboutLabel: "前往關於頁面",
   profileImageAlt: "{name} 的個人頭像",

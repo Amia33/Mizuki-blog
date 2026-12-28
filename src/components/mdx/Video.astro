@@ -1,0 +1,70 @@
+---
+import type { ImageMetadata } from "astro";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import {
+  isAllowedVideoSource,
+  resolveVideoPoster,
+  unsupportedVideoSourceMessage,
+} from "@utils/video-source";
+
+interface Props {
+  src: string;
+  poster?: string | ImageMetadata;
+  title?: string;
+  caption?: string;
+  aspect?: string;
+  preload?: "metadata" | "none" | "auto";
+  muted?: boolean;
+  loop?: boolean;
+  autoplay?: boolean;
+  playsinline?: boolean;
+  class?: string;
+}
+
+const {
+  src,
+  poster,
+  title,
+  caption,
+  aspect = "16 / 9",
+  preload = "metadata",
+  muted = false,
+  loop = false,
+  autoplay = false,
+  playsinline = true,
+  class: className,
+} = Astro.props;
+
+const resolvedSrc = typeof src === "string" ? src.trim() : "";
+if (!isAllowedVideoSource(resolvedSrc)) {
+  throw new Error(unsupportedVideoSourceMessage(resolvedSrc));
+}
+const resolvedPoster = resolveVideoPoster(poster);
+const fallbackLabel = i18n(I18nKey.videoFallback);
+---
+
+<figure class:list={["mdx-video", className]}>
+  <video-player>
+    <video-skin class="mdx-video-skin" style={`--video-aspect: ${aspect};`}>
+      <video
+        src={resolvedSrc}
+        poster={resolvedPoster}
+        preload={preload}
+        playsinline={playsinline}
+        muted={muted}
+        loop={loop}
+        autoplay={autoplay}
+        aria-label={title}
+      >
+        <a href={resolvedSrc}>{fallbackLabel}</a>
+      </video>
+    </video-skin>
+  </video-player>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import "@videojs/html/video/player";
+  import "@videojs/html/video/skin";
+</script>

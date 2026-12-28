@@ -202,6 +202,54 @@
 
     left: calc(-1rem - 0.625rem - 1px);
   }
+
+  .mdx-spoiler {
+    @apply bg-base-300/70 hover:bg-base-300 inline cursor-pointer rounded-md px-1 py-0.5 align-baseline transition select-none;
+  }
+
+  .mdx-spoiler:has(.mdx-spoiler-toggle:focus-visible) {
+    @apply ring-primary/60 ring-2;
+  }
+
+  .mdx-spoiler-toggle {
+    @apply sr-only;
+  }
+
+  .mdx-spoiler-content {
+    @apply opacity-70 transition duration-200 select-none;
+
+    filter: blur(0.4em);
+  }
+
+  .mdx-spoiler-toggle:checked + .mdx-spoiler-content {
+    @apply opacity-100 select-text;
+
+    filter: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mdx-spoiler-content {
+      @apply transition-none;
+    }
+  }
+
+  .mdx-video {
+    @apply my-6;
+  }
+
+  .mdx-video video-player {
+    @apply block w-full;
+  }
+
+  .mdx-video video-skin {
+    @apply bg-base-300 rounded-box block w-full overflow-hidden;
+
+    aspect-ratio: var(--video-aspect, 16 / 9);
+  }
+
+  .mdx-video figcaption {
+    @apply text-base-content/60 mt-2 text-center text-xs;
+  }
 }
 
 @layer utilities {
@@ -243,4 +291,9 @@
 
 .calendar-widget ::part(selected) {
   color: var(--color-base-100);
+}
+
+/* stylelint-disable-next-line selector-class-pattern */
+.pswp .pswp__dynamic-caption {
+  @apply text-sm leading-relaxed;
 }

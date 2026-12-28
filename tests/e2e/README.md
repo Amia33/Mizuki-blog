@@ -56,6 +56,37 @@ agent-browser --session "$S" close
 
 # endpoint streams private R2 bytes directly; no _astro URL or real asset bytes leak.
 
+# Spoiler + Video.js + PhotoSwipe caption checks (agent-browser):
+
+agent-browser --session "$S" open "$BASE/posts/feature-showcase"
+agent-browser --session "$S" snapshot -i
+agent-browser --session "$S" eval "Boolean(customElements.get('video-player')) && Boolean(document.querySelector('.mdx-video video-player video'))"
+agent-browser --session "$S" eval "document.querySelector('.mdx-spoiler-toggle').click(); document.querySelector('.mdx-spoiler-content').style.filter"
+agent-browser --session "$S" open "$BASE/gallery/sample-album"
+agent-browser --session "$S" snapshot -i
+agent-browser --session "$S" click '.gallery-grid img'
+agent-browser --session "$S" wait --fn "Boolean(document.querySelector('.pswp__dynamic-caption'))"
+agent-browser --session "$S" eval "document.querySelector('.pswp__dynamic-caption')?.textContent"
+agent-browser --session "$S" press Escape
+agent-browser --session "$S" open "$BASE/posts/feature-showcase"
+agent-browser --session "$S" click '.markdown-content img'
+agent-browser --session "$S" wait --fn "Boolean(document.querySelector('.pswp__dynamic-caption'))"
+agent-browser --session "$S" eval "document.querySelector('.pswp__dynamic-caption')?.textContent"
+agent-browser --session "$S" press Escape
+
+# Protected video: establish a session via the unlock API from the browser origin
+
+# (the harness mocks Turnstile server-side), then verify the /media URL and a 206
+
+# byte-range response in the authenticated page.
+
+agent-browser --session "$S" open "$BASE/"
+agent-browser --session "$S" eval "fetch('/api/unlock', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.5' }, body: JSON.stringify({ type: 'post', slug: 'protected-demo', password: 'TestPass123!', turnstileToken: 'ok-token' }) }).then(r => r.text())"
+agent-browser --session "$S" open "$BASE/posts/protected-demo"
+agent-browser --session "$S" wait --fn "Boolean(document.querySelector('.mdx-video video'))"
+agent-browser --session "$S" eval "document.querySelector('.mdx-video video')?.getAttribute('src')"
+agent-browser --session "$S" eval "fetch('/media/post/protected-demo/clip.mp4', { headers: { Range: 'bytes=0-9' } }).then(r => [r.status, r.headers.get('content-range')])"
+
 Test credentials for the committed fixtures: password `TestPass123!`, pepper
 `ERERERERERERERERERERERERERERERERERERERERERE=`. Replace or remove the
 `protected-demo` demo fixtures before production deployment.

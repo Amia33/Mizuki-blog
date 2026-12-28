@@ -1,12 +1,46 @@
 <script>
   import PhotoSwipeLightbox from "photoswipe/lightbox";
+  import PhotoSwipeDynamicCaption from "photoswipe-dynamic-caption-plugin";
   import "photoswipe/style.css";
+  import "photoswipe-dynamic-caption-plugin/photoswipe-dynamic-caption-plugin.css";
 
   let lightboxes: PhotoSwipeLightbox[] = [];
 
   function destroyLightboxes() {
     for (const lightbox of lightboxes) lightbox.destroy();
     lightboxes = [];
+  }
+
+  function resolveCaption(slide: {
+    data?: { element?: Element | null };
+  }): string {
+    const element = slide?.data?.element;
+    if (!(element instanceof Element)) return "";
+    const image =
+      element instanceof HTMLImageElement
+        ? element
+        : element.querySelector("img");
+    const holder = image ?? (element instanceof HTMLElement ? element : null);
+    if (!holder) return "";
+
+    const directCaption =
+      holder.getAttribute("data-pswp-caption") ??
+      element.getAttribute("data-pswp-caption");
+    if (directCaption?.trim()) return directCaption.trim();
+
+    const figure = holder.closest("figure");
+    const figureCaption = figure
+      ?.querySelector("figcaption")
+      ?.textContent?.trim();
+    if (figureCaption) return figureCaption;
+
+    const captionElement =
+      figure?.querySelector(".pswp-caption-content") ??
+      holder.querySelector(".pswp-caption-content");
+    const captionText = captionElement?.textContent?.trim();
+    if (captionText) return captionText;
+
+    return image?.getAttribute("alt")?.trim() ?? "";
   }
 
   function createLightbox(
@@ -24,6 +58,11 @@
       imageClickAction: "close",
       tapAction: "close",
       doubleTapAction: "zoom",
+    });
+
+    new PhotoSwipeDynamicCaption(lightbox, {
+      type: "auto",
+      captionContent: resolveCaption,
     });
 
     lightbox.addFilter("domItemData", (itemData, element) => {

@@ -5,6 +5,36 @@ declare module "*.mdx?raw" {
   export default content;
 }
 
+declare module "photoswipe-dynamic-caption-plugin" {
+  import type PhotoSwipeLightbox from "photoswipe/lightbox";
+
+  type DynamicCaptionSlide = {
+    data?: { element?: Element | null };
+  };
+
+  interface PhotoSwipeDynamicCaptionOptions {
+    type?: "auto" | "below" | "aside";
+    captionContent?:
+      | string
+      | ((
+          slide: DynamicCaptionSlide,
+        ) => string | HTMLElement | null | undefined);
+    mobileLayoutBreakpoint?:
+      number | ((pswp: unknown, plugin: unknown) => boolean);
+    horizontalEdgeThreshold?: number;
+    mobileCaptionOverlapRatio?: number;
+    verticallyCenterImage?: boolean;
+  }
+
+  export default class PhotoSwipeDynamicCaption {
+    constructor(
+      lightbox: PhotoSwipeLightbox,
+      options?: PhotoSwipeDynamicCaptionOptions,
+    );
+    destroy(): void;
+  }
+}
+
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;
 
 declare namespace App {

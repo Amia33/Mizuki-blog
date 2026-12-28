@@ -56,6 +56,8 @@ enum I18nKey {
   alertSuccess = "alertSuccess",
   alertWarning = "alertWarning",
   alertError = "alertError",
+  spoilerReveal = "spoilerReveal",
+  videoFallback = "videoFallback",
   coverImageAlt = "coverImageAlt",
   profileAboutLabel = "profileAboutLabel",
   profileImageAlt = "profileImageAlt",
