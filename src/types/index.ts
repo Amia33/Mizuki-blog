@@ -14,3 +14,4 @@ export * from "./search";
 export * from "./sidebar";
 export * from "./theme";
 export * from "./timeline";
+export * from "./weather";

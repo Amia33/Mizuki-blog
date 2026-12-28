@@ -49,3 +49,7 @@ export type ProtectedContentConfig = {
   sessionTtlSeconds: number;
   placeholderCover: string;
 };
+
+export type WeatherConfig = {
+  dataUrl: string;
+};

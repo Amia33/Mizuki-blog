@@ -11,6 +11,7 @@ import type {
   AnalyticsConfig,
   ProfileConfig,
   SiteConfig,
+  WeatherConfig,
 } from "./types/config";
 import { LinkPreset, type NavBarConfig } from "./types/navigation";
 import type { SidebarLayoutConfig } from "./types/sidebar";
@@ -98,6 +99,12 @@ export const sidebarConfig: SidebarLayoutConfig = {
   ],
   rightComponents: [
     {
+      type: "weather",
+      enable: true,
+      position: "top",
+      showOnPostPage: true,
+    },
+    {
       type: "sidebarToc",
       enable: true,
       position: "sticky",
@@ -133,6 +140,7 @@ export const sidebarConfig: SidebarLayoutConfig = {
     },
   ],
   mobileBottomComponents: [
+    { type: "weather", enable: true, showOnPostPage: true },
     { type: "profile", enable: true, showOnPostPage: true },
     { type: "announcement", enable: true, showOnPostPage: true },
     {
@@ -175,4 +183,8 @@ export const protectedContentConfig: ProtectedContentConfig = {
   turnstileSiteKey: "0x4AAAAAAHDpCtT54EV0qopV",
   sessionTtlSeconds: PROTECTED_SESSION_TTL_SECONDS,
   placeholderCover: PROTECTED_PLACEHOLDER_COVER,
+};
+
+export const weatherConfig: WeatherConfig = {
+  dataUrl: "https://r2.446256.xyz/weather/onecall.json",
 };

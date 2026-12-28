@@ -8,6 +8,7 @@ import SiteInfo from "@components/widget/SiteInfo.astro";
 import SiteStats from "@components/widget/SiteStats.astro";
 import Tags from "@components/widget/Tags.astro";
 import TOC from "@components/widget/TOC.astro";
+import Weather from "@components/widget/Weather.astro";
 import { sidebarConfig } from "@/config";
 import type { SidebarProps } from "@/types/component";
 import type { WidgetComponentType } from "@/types/sidebar";
@@ -36,6 +37,7 @@ const componentMap: Record<WidgetComponentType, typeof Profile> = {
   calendar: Calendar,
   siteInfo: SiteInfo,
   latestTimeline: LatestTimeline,
+  weather: Weather,
 };
 
 const isBottom = side === "bottom";

@@ -7,7 +7,8 @@ export type WidgetComponentType =
   | "stats"
   | "calendar"
   | "siteInfo"
-  | "latestTimeline";
+  | "latestTimeline"
+  | "weather";
 
 export type CalendarWidgetConfig = {
   showHeatmap: boolean;

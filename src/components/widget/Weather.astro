@@ -1,0 +1,390 @@
+---
+import { Icon } from "astro-icon/components";
+import { weatherConfig } from "@/config";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import type { WidgetComponentProps } from "@/types/component";
+import WidgetLayout from "./WidgetLayout.astro";
+
+type Props = WidgetComponentProps;
+
+const { class: className, style, widgetConfig } = Astro.props;
+
+const iconVariants = [
+  { key: "01d", icon: "lucide:sun" },
+  { key: "01n", icon: "lucide:moon" },
+  { key: "02d", icon: "lucide:cloud-sun" },
+  { key: "02n", icon: "lucide:cloud-moon" },
+  { key: "03d", icon: "lucide:cloud" },
+  { key: "03n", icon: "lucide:cloud" },
+  { key: "04d", icon: "lucide:cloud" },
+  { key: "04n", icon: "lucide:cloud" },
+  { key: "09d", icon: "lucide:cloud-rain" },
+  { key: "09n", icon: "lucide:cloud-rain" },
+  { key: "10d", icon: "lucide:cloud-rain" },
+  { key: "10n", icon: "lucide:cloud-rain" },
+  { key: "11d", icon: "lucide:cloud-lightning" },
+  { key: "11n", icon: "lucide:cloud-lightning" },
+  { key: "13d", icon: "lucide:snowflake" },
+  { key: "13n", icon: "lucide:snowflake" },
+  { key: "50d", icon: "lucide:cloud-fog" },
+  { key: "50n", icon: "lucide:cloud-fog" },
+];
+
+const mainFields = [
+  {
+    key: "feels_like",
+    icon: "lucide:thermometer",
+    label: i18n(I18nKey.weatherFeelsLike),
+  },
+  {
+    key: "humidity",
+    icon: "lucide:droplets",
+    label: i18n(I18nKey.weatherHumidity),
+  },
+  { key: "wind", icon: "lucide:wind", label: i18n(I18nKey.weatherWind) },
+];
+
+const detailFields = [
+  {
+    key: "pressure",
+    icon: "lucide:gauge",
+    label: i18n(I18nKey.weatherPressure),
+  },
+  {
+    key: "dew_point",
+    icon: "lucide:droplet",
+    label: i18n(I18nKey.weatherDewPoint),
+  },
+  { key: "uvi", icon: "lucide:sun", label: i18n(I18nKey.weatherUvi) },
+  { key: "clouds", icon: "lucide:cloud", label: i18n(I18nKey.weatherClouds) },
+  {
+    key: "visibility",
+    icon: "lucide:eye",
+    label: i18n(I18nKey.weatherVisibility),
+  },
+  {
+    key: "wind_dir",
+    icon: "lucide:navigation",
+    label: i18n(I18nKey.weatherWindDir),
+  },
+  {
+    key: "wind_gust",
+    icon: "lucide:wind",
+    label: i18n(I18nKey.weatherWindGust),
+  },
+  { key: "rain", icon: "lucide:cloud-rain", label: i18n(I18nKey.weatherRain) },
+  { key: "snow", icon: "lucide:snowflake", label: i18n(I18nKey.weatherSnow) },
+  {
+    key: "sunrise",
+    icon: "lucide:sunrise",
+    label: i18n(I18nKey.weatherSunrise),
+  },
+  { key: "sunset", icon: "lucide:sunset", label: i18n(I18nKey.weatherSunset) },
+  { key: "updated", icon: "lucide:clock", label: i18n(I18nKey.weatherUpdated) },
+];
+---
+
+<WidgetLayout
+  name={i18n(I18nKey.weather)}
+  id="weather"
+  showTitle={widgetConfig?.showTitle !== false}
+  class={className}
+  style={style}
+>
+  <div
+    class="flex flex-col gap-2"
+    data-weather-widget
+    data-weather-url={weatherConfig.dataUrl}
+    data-weather-unavailable={i18n(I18nKey.weatherUnavailable)}
+  >
+    <div
+      class="px-3 py-2 text-center text-xs text-base-content/55"
+      data-weather-status
+    >
+      {i18n(I18nKey.weatherLoading)}
+    </div>
+
+    <div data-weather-content class="hidden flex-col gap-2">
+      <div class="flex items-center justify-between gap-3 px-2 py-1">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div
+            class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-200/60 text-primary"
+            data-weather-icon-box
+          >
+            {iconVariants.map((variant) => (
+              <Icon
+                name={variant.icon}
+                class:list={["size-6", { hidden: true }]}
+                data-weather-icon={variant.key}
+              />
+            ))}
+          </div>
+          <div class="flex min-w-0 flex-col">
+            <span
+              class="truncate text-sm font-semibold"
+              data-weather-field="name"
+            >
+              —
+            </span>
+            <span class="flex items-center gap-1 truncate text-xs text-base-content/55">
+              <Icon name="lucide:map-pin" class="size-3 shrink-0" />
+              <span class="truncate" data-weather-field="location">
+                —
+              </span>
+            </span>
+          </div>
+        </div>
+        <span
+          class="shrink-0 text-2xl font-bold tabular-nums"
+          data-weather-field="temp"
+        >
+          —
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        {mainFields.map((item) => (
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <Icon name={item.icon} class="size-4 shrink-0 text-primary" />
+              <span class="truncate text-sm text-base-content/70">
+                {item.label}
+              </span>
+            </div>
+            <span
+              class="max-w-[55%] truncate text-right text-xs font-bold"
+              data-weather-field={item.key}
+            >
+              —
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <details
+        class="group px-2"
+        data-weather-details
+        data-expand-text={i18n(I18nKey.weatherExpand)}
+        data-collapse-text={i18n(I18nKey.weatherCollapse)}
+      >
+        <summary
+          class="cursor-pointer list-none rounded-lg px-1 py-1 text-center text-xs font-medium text-primary hover:bg-base-200"
+          data-weather-summary
+        >
+          {i18n(I18nKey.weatherExpand)}
+        </summary>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          {detailFields.map((item) => (
+            <div class="flex flex-col items-center gap-1 rounded-lg bg-base-200/60 px-1 py-2">
+              <Icon name={item.icon} class="size-4 text-primary" />
+              <span class="text-center text-[0.65rem] text-base-content/55">
+                {item.label}
+              </span>
+              <span
+                class="max-w-full truncate text-center text-xs font-semibold"
+                data-weather-field={item.key}
+              >
+                —
+              </span>
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  </div>
+</WidgetLayout>
+
+<script>
+  import type { WeatherData } from "@/types/weather";
+
+  const FETCH_TIMEOUT_MS = 10_000;
+  const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+  function isWeatherData(value: unknown): value is WeatherData {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return false;
+    }
+    const data = value as Record<string, unknown>;
+    return (
+      typeof data.location === "string" &&
+      typeof data.weather_name === "string" &&
+      typeof data.weather_icon === "string" &&
+      typeof data.timezone_offset === "number" &&
+      typeof data.dt === "number" &&
+      typeof data.temp === "number" &&
+      typeof data.feels_like === "number" &&
+      typeof data.pressure === "number" &&
+      typeof data.humidity === "number" &&
+      typeof data.clouds === "number" &&
+      typeof data.wind_speed === "number" &&
+      typeof data.wind_deg === "number"
+    );
+  }
+
+  async function fetchWeather(url: string): Promise<WeatherData | null> {
+    if (!url) return null;
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!response.ok) return null;
+      const data: unknown = await response.json();
+      return isWeatherData(data) ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function formatNumber(value: number, digits: number): string {
+    return String(Number(value.toFixed(digits)));
+  }
+
+  function formatTemp(value: number): string {
+    return `${formatNumber(value, 1)}°C`;
+  }
+
+  function formatSpeed(value: number): string {
+    return `${formatNumber(value, 1)} m/s`;
+  }
+
+  function formatVisibility(value: number): string {
+    return value >= 1000
+      ? `${formatNumber(value / 1000, 1)} km`
+      : `${formatNumber(value, 0)} m`;
+  }
+
+  function formatAmount(value: number): string {
+    return `${formatNumber(value, 2)} mm`;
+  }
+
+  function formatTime(
+    unixSeconds: number,
+    offsetSeconds: number,
+    withDate = false,
+  ): string {
+    const date = new Date((unixSeconds + offsetSeconds) * 1000);
+    const options: Intl.DateTimeFormatOptions = withDate
+      ? {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "UTC",
+        }
+      : {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "UTC",
+        };
+    const locale = document.documentElement.lang || undefined;
+    return new Intl.DateTimeFormat(locale, options).format(date);
+  }
+
+  function compassDirection(deg: number): string {
+    const normalized = ((deg % 360) + 360) % 360;
+    return COMPASS[Math.round(normalized / 45) % 8] ?? "N";
+  }
+
+  function bindDetails(root: HTMLElement): void {
+    root
+      .querySelectorAll<HTMLDetailsElement>("[data-weather-details]")
+      .forEach((details) => {
+        const summary = details.querySelector<HTMLElement>(
+          "[data-weather-summary]",
+        );
+        const update = () => {
+          if (!summary) return;
+          summary.textContent = details.open
+            ? (details.dataset.collapseText ?? "")
+            : (details.dataset.expandText ?? "");
+        };
+        details.addEventListener("toggle", update);
+        update();
+      });
+  }
+
+  function fillWidget(root: HTMLElement, data: WeatherData): void {
+    const offset = data.timezone_offset;
+    const direction = compassDirection(data.wind_deg);
+    const values: Record<string, string> = {
+      name: data.weather_name,
+      location: data.location,
+      temp: formatTemp(data.temp),
+      feels_like: formatTemp(data.feels_like),
+      humidity: `${formatNumber(data.humidity, 0)}%`,
+      wind: `${formatSpeed(data.wind_speed)} ${direction}`,
+      pressure: `${formatNumber(data.pressure, 0)} hPa`,
+      dew_point: data.dew_point === null ? "—" : formatTemp(data.dew_point),
+      uvi: data.uvi === null ? "—" : formatNumber(data.uvi, 1),
+      clouds: `${formatNumber(data.clouds, 0)}%`,
+      visibility:
+        data.visibility === null ? "—" : formatVisibility(data.visibility),
+      wind_dir: `${formatNumber(data.wind_deg, 0)}° ${direction}`,
+      wind_gust: data.wind_gust === null ? "—" : formatSpeed(data.wind_gust),
+      rain: data.rain === null ? "—" : formatAmount(data.rain),
+      snow: data.snow === null ? "—" : formatAmount(data.snow),
+      sunrise: data.sunrise === null ? "—" : formatTime(data.sunrise, offset),
+      sunset: data.sunset === null ? "—" : formatTime(data.sunset, offset),
+      updated: formatTime(data.dt, offset, true),
+    };
+
+    root.querySelectorAll<HTMLElement>("[data-weather-field]").forEach((el) => {
+      const key = el.dataset.weatherField;
+      if (key && key in values) el.textContent = values[key] ?? "—";
+    });
+
+    const iconKey = `${data.weather_icon.slice(0, 2)}${
+      data.weather_icon.endsWith("n") ? "n" : "d"
+    }`;
+    const iconEls = root.querySelectorAll<HTMLElement>("[data-weather-icon]");
+    const hasIcon = Array.from(iconEls).some(
+      (el) => el.dataset.weatherIcon === iconKey,
+    );
+    const resolvedIcon = hasIcon ? iconKey : "03d";
+    iconEls.forEach((el) => {
+      el.classList.toggle("hidden", el.dataset.weatherIcon !== resolvedIcon);
+    });
+
+    root
+      .querySelector<HTMLElement>("[data-weather-status]")
+      ?.classList.add("hidden");
+    const content = root.querySelector<HTMLElement>("[data-weather-content]");
+    content?.classList.remove("hidden");
+    content?.classList.add("flex");
+  }
+
+  function initWeather(): void {
+    const roots = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-weather-widget]"),
+    ).filter((root) => root.dataset.weatherBound !== "true");
+    if (roots.length === 0) return;
+
+    roots.forEach((root) => {
+      root.dataset.weatherBound = "true";
+      bindDetails(root);
+    });
+
+    const url = roots[0]?.dataset.weatherUrl ?? "";
+
+    void fetchWeather(url).then((data) => {
+      if (!data) {
+        roots.forEach((root) => {
+          const status = root.querySelector<HTMLElement>(
+            "[data-weather-status]",
+          );
+          if (status) {
+            status.textContent = root.dataset.weatherUnavailable ?? "";
+          }
+        });
+        return;
+      }
+      roots.forEach((root) => fillWidget(root, data));
+    });
+  }
+
+  document.addEventListener("astro:page-load", initWeather);
+  if (document.readyState !== "loading") initWeather();
+</script>
