@@ -3,6 +3,9 @@ import path from "node:path";
 
 export const PROTECTED_ASSET_IMAGE_PATTERN =
   /\.(?:png|jpe?g|webp|avif|gif|svg)$/i;
+export const PROTECTED_ASSET_VIDEO_PATTERN = /\.(?:mp4|m4v|webm|ogv|ogg|mov)$/i;
+export const PROTECTED_ASSET_FILE_PATTERN =
+  /\.(?:png|jpe?g|webp|avif|gif|svg|mp4|m4v|webm|ogv|ogg|mov)$/i;
 
 function parseFrontmatter(text) {
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -22,17 +25,26 @@ function parseSlug(frontmatter, fallback) {
   return match?.[1] ?? fallback;
 }
 
-export function collectImageFiles(dir, baseDir = dir) {
+export function collectAssetFiles(
+  dir,
+  pattern = PROTECTED_ASSET_FILE_PATTERN,
+  baseDir = dir,
+) {
   const files = [];
   if (!fs.existsSync(dir)) return files;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...collectImageFiles(full, baseDir));
-    else if (PROTECTED_ASSET_IMAGE_PATTERN.test(entry.name)) {
+    if (entry.isDirectory()) {
+      files.push(...collectAssetFiles(full, pattern, baseDir));
+    } else if (pattern.test(entry.name)) {
       files.push(path.relative(baseDir, full).split(path.sep).join("/"));
     }
   }
   return files.sort();
+}
+
+export function collectImageFiles(dir, baseDir = dir) {
+  return collectAssetFiles(dir, PROTECTED_ASSET_IMAGE_PATTERN, baseDir);
 }
 
 export function scanContent(root) {
@@ -59,7 +71,9 @@ export function scanContent(root) {
         "draft",
         type === "post" ? true : false,
       );
-      const files = collectImageFiles(dir);
+      const files = isProtected
+        ? collectAssetFiles(dir)
+        : collectImageFiles(dir);
       if (isProtected) {
         protectedTargets.push({ type, slug, dir, files });
       } else if (!isDraft) {

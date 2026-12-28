@@ -7,7 +7,8 @@ import { uploadProtectedAssets } from "../../scripts/upload-protected-assets.mjs
 const VIRTUAL_PUBLIC_POST_IMAGES = "virtual:mizuki-public-post-images";
 const VIRTUAL_PUBLIC_GALLERY_IMAGES = "virtual:mizuki-public-gallery-images";
 const PROTECTED_MEDIA_ID_PREFIX = "\0mizuki-protected-media:";
-const IMAGE_PATTERN = /\.(?:png|jpe?g|webp|avif|gif|svg)$/i;
+const MEDIA_PATTERN =
+  /\.(?:png|jpe?g|webp|avif|gif|svg|mp4|m4v|webm|ogv|ogg|mov)$/i;
 
 function splitQuery(value) {
   const index = value.indexOf("?");
@@ -90,7 +91,7 @@ export default function protectedAssetsIntegration() {
       if (source.startsWith("\0") || source.startsWith("virtual:")) return null;
 
       const [sourcePath, query] = splitQuery(source);
-      if (!IMAGE_PATTERN.test(sourcePath)) return null;
+      if (!MEDIA_PATTERN.test(sourcePath)) return null;
       if (/(?:^|&)(?:inline|raw)(?:$|&)/.test(query)) return null;
 
       getScan();

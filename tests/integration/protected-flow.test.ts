@@ -33,6 +33,11 @@ const SECRETS: Record<string, string> = {
 };
 const VERIFY_URL = SECRETS.VERCEL_VERIFY_URL!;
 const TEST_PASSWORD = "TestPass123!";
+const TEST_VIDEO_BYTES = new Uint8Array(
+  fs.readFileSync(
+    path.join(REPO_ROOT, "src/content/posts/protected-demo/clip.mp4"),
+  ),
+);
 
 type MockWorker = {
   miniflareConfig: {
@@ -259,6 +264,7 @@ async function seedProtectedAssets() {
   const fixtures: Array<["post" | "gallery", string, string]> = [
     ["post", "protected-demo", "cover.svg"],
     ["post", "protected-demo", "body.svg"],
+    ["post", "protected-demo", "clip.mp4"],
     ["gallery", "protected-demo", "cover.svg"],
     ["gallery", "protected-demo", "body.svg"],
   ];
@@ -418,9 +424,15 @@ describe("protected listings, routes, and leak checks", () => {
     expect(assetsIgnore).toContain("_worker.js");
     expect(assetsIgnore).not.toContain("_protected-assets");
     const protectedAssetFiles = files.filter((file) =>
-      /protected-demo\.(?:svg|jpg|jpeg|png|webp|avif|gif)/i.test(file),
+      /protected-demo\.(?:svg|jpg|jpeg|png|webp|avif|gif|mp4|m4v|webm|ogv|ogg|mov)/i.test(
+        file,
+      ),
     );
     expect(protectedAssetFiles).toEqual([]);
+    const protectedVideoFiles = files.filter((file) =>
+      /(?:^|\/)clip\.[^/]+\.(?:mp4|m4v|webm|ogv|ogg|mov)$/i.test(file),
+    );
+    expect(protectedVideoFiles).toEqual([]);
 
     const indexHtml = fs.readFileSync(
       path.join(ASSETS_DIR, "index.html"),
@@ -553,6 +565,8 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(html).not.toContain("passwordHash");
     expect(html).toContain("/media/post/protected-demo/cover.svg");
     expect(html).toContain("/media/post/protected-demo/body.svg");
+    expect(html).toContain("/media/post/protected-demo/clip.mp4");
+    expect(html).not.toContain("/_astro/clip");
     expect(html).not.toContain("SECRET_PROTECTED_ASSET_POST_COVER");
     expect(html).not.toContain("SECRET_PROTECTED_ASSET_POST_BODY");
   });
@@ -741,6 +755,61 @@ describe("unlock endpoint, session, and verifier contract", () => {
       "/_protected-assets/post/protected-demo/body.svg",
     );
     expect(await directPrefix.text()).not.toContain("SECRET_PROTECTED_ASSET");
+  });
+
+  it("serves byte ranges for authorized protected video assets", async () => {
+    const videoUrl = "/media/post/protected-demo/clip.mp4";
+    const placeholder = await server.fetch(videoUrl, {
+      redirect: "manual",
+      headers: { range: "bytes=0-9" },
+    });
+    expect(placeholder.status).toBe(200);
+    expect(placeholder.headers.get("content-type")).toBe(
+      "image/svg+xml; charset=utf-8",
+    );
+
+    const unlock = await unlockRequest();
+    expect(unlock.status).toBe(200);
+    const cookie = sessionCookie(unlock)!;
+
+    const full = await server.fetch(videoUrl, {
+      redirect: "manual",
+      headers: { cookie: cookie.pair },
+    });
+    expect(full.status).toBe(200);
+    expect(full.headers.get("content-type")).toBe("video/mp4");
+    expect(full.headers.get("accept-ranges")).toBe("bytes");
+    expect(full.headers.get("content-length")).toBe(
+      String(TEST_VIDEO_BYTES.byteLength),
+    );
+    expect(new Uint8Array(await full.arrayBuffer())).toEqual(TEST_VIDEO_BYTES);
+
+    const partial = await server.fetch(videoUrl, {
+      redirect: "manual",
+      headers: { cookie: cookie.pair, range: "bytes=0-9" },
+    });
+    expect(partial.status).toBe(206);
+    expect(partial.headers.get("content-type")).toBe("video/mp4");
+    expect(partial.headers.get("content-range")).toBe(
+      `bytes 0-9/${TEST_VIDEO_BYTES.byteLength}`,
+    );
+    expect(partial.headers.get("content-length")).toBe("10");
+    expect(partial.headers.get("accept-ranges")).toBe("bytes");
+    expect(new Uint8Array(await partial.arrayBuffer())).toEqual(
+      TEST_VIDEO_BYTES.subarray(0, 10),
+    );
+
+    const unsatisfiable = await server.fetch(videoUrl, {
+      redirect: "manual",
+      headers: {
+        cookie: cookie.pair,
+        range: `bytes=${TEST_VIDEO_BYTES.byteLength}-`,
+      },
+    });
+    expect(unsatisfiable.status).toBe(416);
+    expect(unsatisfiable.headers.get("content-range")).toBe(
+      `bytes */${TEST_VIDEO_BYTES.byteLength}`,
+    );
   });
 
   it("enforces the per-slug Workers Rate Limiting binding", async () => {

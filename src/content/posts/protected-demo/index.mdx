@@ -14,6 +14,11 @@ passwordHash: "$argon2id$v=19$m=19456,t=2,p=1$DukowFd0ARlJur+RyOOBYQ$wo4gjv9cjvZ
 passwordHint: "The demo password is TestPass123! in local verification environments."
 ---
 
+import Video from "@components/mdx/Video.astro";
+import demoVideo from "./clip.mp4";
+
 SECRET_PROTECTED_BODY_MARKER
 
 ![Protected body](./body.svg)
+
+<Video src={demoVideo} title="Protected demo video" />

@@ -91,6 +91,7 @@ const root = path.resolve(import.meta.dirname, "..", "..");
 for (const [type, slug, file] of [
   ["post", "protected-demo", "cover.svg"],
   ["post", "protected-demo", "body.svg"],
+  ["post", "protected-demo", "clip.mp4"],
   ["gallery", "protected-demo", "cover.svg"],
   ["gallery", "protected-demo", "body.svg"],
 ]) {
