@@ -24,6 +24,7 @@ const {
   article = false,
   bannerTitle,
   currentPostCategory = "",
+  noindex,
 } = Astro.props;
 
 const bannerEnabled = siteConfig.banner.enable;
@@ -52,7 +53,13 @@ const gridClass =
         : "";
 ---
 
-<Layout title={title} description={description} image={image} article={article}>
+<Layout
+  title={title}
+  description={description}
+  image={image}
+  article={article}
+  noindex={noindex}
+>
   <div class="relative min-h-screen">
     {bannerEnabled && (
       <div

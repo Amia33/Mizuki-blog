@@ -5,6 +5,7 @@ export type BaseHeadProps = {
   description: string;
   image?: ImageMetadata;
   article?: boolean;
+  noindex?: boolean;
 };
 
 export type LayoutProps = {
@@ -12,6 +13,7 @@ export type LayoutProps = {
   description?: string;
   image?: ImageMetadata;
   article?: boolean;
+  noindex?: boolean;
 };
 
 export type MainGridLayoutProps = LayoutProps & {

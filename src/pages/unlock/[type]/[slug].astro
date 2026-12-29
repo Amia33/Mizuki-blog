@@ -1,6 +1,8 @@
 ---
 import type { GetStaticPaths } from "astro";
+import { Icon } from "astro-icon/components";
 import { markdownToHtml } from "satteri";
+import { satteriHintSanitize } from "@plugins/satteri-hint-sanitize";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { protectedContentConfig } from "@/config";
 import I18nKey from "@i18n/i18nKey";
@@ -19,32 +21,24 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
 const { type, slug } = Astro.params;
 const { hint } = Astro.props as { hint: string };
-const hintHtml = hint.trim() ? markdownToHtml(hint).html : "";
+const hintHtml = hint.trim()
+  ? markdownToHtml(hint, {
+      hastPlugins: [satteriHintSanitize()],
+    }).html
+  : "";
 const placeholderTitle = i18n(I18nKey.protectedContentTitle);
 ---
 
 <MainGridLayout
   title={i18n(I18nKey.unlockTitle)}
   description={i18n(I18nKey.protectedContentDescription)}
+  noindex
 >
   <div class="card-base p-6 md:p-8" data-pagefind-ignore>
     <div class="mx-auto flex max-w-xl flex-col gap-5">
       <div class="flex items-center gap-3">
         <div class="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="size-6"
-            aria-hidden="true"
-          >
-            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
-            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
-          </svg>
+          <Icon name="lucide:lock" class="size-6" />
         </div>
         <div>
           <h1 class="text-2xl font-bold md:text-3xl">{placeholderTitle}</h1>

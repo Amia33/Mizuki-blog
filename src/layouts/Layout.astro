@@ -11,6 +11,7 @@ const {
   description = siteConfig.description,
   image,
   article,
+  noindex,
 } = Astro.props;
 ---
 
@@ -22,6 +23,7 @@ const {
       description={description}
       image={image}
       article={article}
+      noindex={noindex}
     />
   </head>
   <body class="min-h-screen">

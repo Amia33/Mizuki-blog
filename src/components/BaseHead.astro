@@ -10,7 +10,13 @@ import type { BaseHeadProps } from "@/types/layout";
 
 type Props = BaseHeadProps;
 
-const { title, description, image, article = false } = Astro.props;
+const {
+  title,
+  description,
+  image,
+  article = false,
+  noindex = false,
+} = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image.src, Astro.url) : undefined;
 const siteTitle = siteConfig.title;
@@ -64,6 +70,7 @@ const siteTitle = siteConfig.title;
 
 <title>{title}</title>
 <meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
 
 <meta property="og:type" content={article ? "article" : "website"} />
 <meta property="og:url" content={Astro.url} />
