@@ -32,7 +32,8 @@
     "test": "vitest run",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:integration": "cf build && vitest run --config vitest.integration.config.ts",
-    "test:workers": "vitest run --config vitest.workers.config.ts"
+    "test:workers": "vitest run --config vitest.workers.config.ts",
+    "test:ci": "pnpm run test:unit && pnpm run test:integration && pnpm run test:workers"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -53,6 +54,7 @@
     "cally": "^0.10.1",
     "cf": "^1.4.0",
     "daisyui": "^5.8.3",
+    "gray-matter": "^4.0.3",
     "katex": "^0.19.4",
     "pagefind": "^1.6.0",
     "photoswipe": "^5.4.4",
@@ -60,7 +62,8 @@
     "satteri": "~0.12.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
-    "typed.js": "^3.0.0"
+    "typed.js": "^3.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@bruits/satteri-wasm32-wasip1": "0.12.0",
