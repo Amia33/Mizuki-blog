@@ -5,18 +5,19 @@ import {
 } from "@utils/protected-asset-data";
 import {
   buildProtectedMediaUrl,
+  getProtectedMediaPlaceholderWebp,
   parseByteRange,
   protectedMediaHeaders,
   protectedMediaPlaceholderResponse,
   protectedMediaRangeNotSatisfiableResponse,
-  PROTECTED_MEDIA_PLACEHOLDER_SVG,
   resolveProtectedAssetUrl,
 } from "@utils/protected-media";
 
 describe("protected asset helpers", () => {
   it("normalizes safe relative image and video paths only", () => {
-    expect(normalizeProtectedAssetFile("./body.svg")).toBeNull();
-    expect(normalizeProtectedAssetFile("body.svg")).toBe("body.svg");
+    expect(normalizeProtectedAssetFile("./body.webp")).toBeNull();
+    expect(normalizeProtectedAssetFile("body.webp")).toBe("body.webp");
+    expect(normalizeProtectedAssetFile("body.svg")).toBeNull();
     expect(normalizeProtectedAssetFile("nested/body.jpg")).toBe(
       "nested/body.jpg",
     );
@@ -32,7 +33,10 @@ describe("protected asset helpers", () => {
   });
 
   it("maps known image and video extensions to content types", () => {
-    expect(getProtectedAssetContentType("cover.svg")).toBe("image/svg+xml");
+    expect(getProtectedAssetContentType("cover.svg")).toBe(
+      "application/octet-stream",
+    );
+    expect(getProtectedAssetContentType("cover.webp")).toBe("image/webp");
     expect(getProtectedAssetContentType("nested/body.JPG")).toBe("image/jpeg");
     expect(getProtectedAssetContentType("photo.webp")).toBe("image/webp");
     expect(getProtectedAssetContentType("clip.mp4")).toBe("video/mp4");
@@ -47,11 +51,14 @@ describe("protected asset helpers", () => {
 
   it("builds encoded media URLs, headers, and placeholder responses", () => {
     expect(
-      buildProtectedMediaUrl("post", "protected-demo", "nested/body 1.svg"),
-    ).toBe("/media/post/protected-demo/nested/body%201.svg");
+      buildProtectedMediaUrl("post", "protected-demo", "nested/body 1.webp"),
+    ).toBe("/media/post/protected-demo/nested/body%201.webp");
     expect(buildProtectedMediaUrl("post", "protected-demo", "clip.mp4")).toBe(
       "/media/post/protected-demo/clip.mp4",
     );
+    expect(
+      buildProtectedMediaUrl("post", "protected-demo", "body.svg"),
+    ).toBeNull();
     expect(buildProtectedMediaUrl("gallery", "slug", "../bad.png")).toBeNull();
     expect(resolveProtectedAssetUrl("post", "slug", "./cover.jpg")).toBe(
       "/media/post/slug/cover.jpg",
@@ -64,9 +71,9 @@ describe("protected asset helpers", () => {
     ).toBe("https://example.com/a.jpg");
     expect(resolveProtectedAssetUrl("post", "slug", "")).toBeNull();
 
-    const headers = protectedMediaHeaders("image/svg+xml");
+    const headers = protectedMediaHeaders("image/webp");
     expect(headers).toMatchObject({
-      "Content-Type": "image/svg+xml",
+      "Content-Type": "image/webp",
       "Content-Disposition": "inline",
       "Cache-Control": "private, max-age=60",
       Vary: "Cookie",
@@ -78,14 +85,17 @@ describe("protected asset helpers", () => {
 
     const placeholder = protectedMediaPlaceholderResponse();
     expect(placeholder.status).toBe(200);
-    expect(placeholder.headers.get("content-type")).toBe(
-      "image/svg+xml; charset=utf-8",
-    );
+    expect(placeholder.headers.get("content-type")).toBe("image/webp");
+    expect(placeholder.headers.get("content-disposition")).toBe("inline");
     expect(placeholder.headers.get("cache-control")).toBe("no-store");
+    expect(placeholder.headers.get("vary")).toBe("Cookie");
     expect(placeholder.headers.get("x-robots-tag")).toBe(
       "noindex, nofollow, noarchive",
     );
-    expect(PROTECTED_MEDIA_PLACEHOLDER_SVG).toContain("Protected media");
+    expect(placeholder.headers.get("x-content-type-options")).toBe("nosniff");
+    const bytes = getProtectedMediaPlaceholderWebp();
+    expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("RIFF");
+    expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe("WEBP");
   });
 
   it("parses byte ranges for video seeking", () => {

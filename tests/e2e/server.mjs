@@ -89,11 +89,11 @@ await worker.applyD1Migrations("AUTH_DB");
 const workerEnv = await worker.getEnv();
 const root = path.resolve(import.meta.dirname, "..", "..");
 for (const [type, slug, file] of [
-  ["post", "protected-demo", "cover.svg"],
-  ["post", "protected-demo", "body.svg"],
+  ["post", "protected-demo", "cover.webp"],
+  ["post", "protected-demo", "body.webp"],
   ["post", "protected-demo", "clip.mp4"],
-  ["gallery", "protected-demo", "cover.svg"],
-  ["gallery", "protected-demo", "body.svg"],
+  ["gallery", "protected-demo", "cover.webp"],
+  ["gallery", "protected-demo", "body.webp"],
 ]) {
   const sourceBase = type === "post" ? "posts" : "gallery";
   const raw = fs.readFileSync(

@@ -23,7 +23,7 @@ describe("protected list display metadata", () => {
       description: "This content is protected and requires a password to view.",
       tags: ["protected"],
       category: "",
-      cover: "/images/protected-cover.svg",
+      cover: "/images/protected-cover.webp",
       isProtected: true,
       slug: "protected-demo",
     });

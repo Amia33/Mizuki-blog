@@ -1,5 +1,5 @@
 const ASSET_FILE_PATTERN =
-  /^.+\.(?:png|jpe?g|webp|avif|gif|svg|mp4|m4v|webm|ogv|ogg|mov)$/i;
+  /^.+\.(?:png|jpe?g|webp|avif|gif|mp4|m4v|webm|ogv|ogg|mov)$/i;
 const CONTENT_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
@@ -7,7 +7,6 @@ const CONTENT_TYPES: Record<string, string> = {
   webp: "image/webp",
   avif: "image/avif",
   gif: "image/gif",
-  svg: "image/svg+xml",
   mp4: "video/mp4",
   m4v: "video/x-m4v",
   webm: "video/webm",

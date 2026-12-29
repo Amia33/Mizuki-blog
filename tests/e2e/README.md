@@ -50,7 +50,7 @@ agent-browser --session "$S" close
 
 # Phase 2 media checks:
 
-# - unauthenticated /media/post/protected-demo/body.svg returns the SVG placeholder
+# - unauthenticated /media/post/protected-demo/body.webp returns the WebP placeholder
 
 # - after unlock, protected post/gallery HTML uses /media/... image URLs and the
 
