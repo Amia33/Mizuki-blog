@@ -1,9 +1,8 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { contentSlugSchema } from "./utils/content-frontmatter";
 import { validateProtectedFrontmatter } from "./utils/protected-schema";
-
-const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const protectedFields = {
   protected: z.boolean().default(false),
@@ -37,7 +36,7 @@ const posts = defineCollection({
   schema: z
     .object({
       title: z.string(),
-      slug: slugSchema,
+      slug: contentSlugSchema,
       published: z.coerce.date(),
       updated: z.coerce.date().optional(),
       draft: z.boolean().default(true),
@@ -73,7 +72,7 @@ const gallery = defineCollection({
   }),
   schema: z
     .object({
-      slug: slugSchema,
+      slug: contentSlugSchema,
       title: z.string(),
       description: z.string().optional().default(""),
       date: z.coerce.date().optional(),
