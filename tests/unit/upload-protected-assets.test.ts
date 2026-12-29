@@ -1,13 +1,25 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shouldUploadProtectedAssets } from "../../scripts/upload-protected-assets.mjs";
+import {
+  matchesPinnedRcloneVersion,
+  shouldUploadProtectedAssets,
+  shouldUploadProtectedAssetsForBranch,
+  uploadProtectedAssets,
+  verifyRcloneChecksum,
+} from "../../scripts/upload-protected-assets.mjs";
 import {
   getProtectedAssetTargets,
   scanContent,
 } from "../../src/integrations/protected-assets-scan.mjs";
+import {
+  buildRcloneDownloadUrl,
+  RCLONE_SHA256,
+  RCLONE_VERSION,
+} from "../../src/constants/upload.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -48,6 +60,52 @@ describe("protected asset uploader helpers", () => {
     ).toBe(false);
   });
 
+  it("uploads only from the protected asset production branch", () => {
+    expect(shouldUploadProtectedAssetsForBranch({})).toBe(false);
+    expect(
+      shouldUploadProtectedAssetsForBranch({ WORKERS_CI_BRANCH: "feature" }),
+    ).toBe(false);
+    expect(
+      shouldUploadProtectedAssetsForBranch({ WORKERS_CI_BRANCH: "master" }),
+    ).toBe(true);
+    expect(
+      shouldUploadProtectedAssetsForBranch({
+        WORKERS_CI: "1",
+        R2_ACCESS_KEY_ID: "key",
+      }),
+    ).toBe(false);
+  });
+
+  it("skips rclone uploads on non-production branches", async () => {
+    const result = await uploadProtectedAssets({
+      env: {
+        PROTECTED_ASSET_UPLOAD: "1",
+        WORKERS_CI_BRANCH: "feature",
+      },
+    });
+    expect(result).toEqual({ skipped: true, uploaded: 0 });
+  });
+
+  it("pins and verifies the rclone download", () => {
+    expect(RCLONE_VERSION).toMatch(/^v\d+\.\d+\.\d+$/);
+    expect(RCLONE_SHA256).toMatch(/^[a-f0-9]{64}$/);
+    expect(buildRcloneDownloadUrl()).toBe(
+      `https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip`,
+    );
+    const archive = Buffer.from("rclone archive bytes");
+    const digest = createHash("sha256").update(archive).digest("hex");
+    expect(verifyRcloneChecksum(archive, digest)).toBe(true);
+    expect(verifyRcloneChecksum(archive, digest.toUpperCase())).toBe(true);
+    expect(verifyRcloneChecksum(archive, "0".repeat(64))).toBe(false);
+    expect(verifyRcloneChecksum(archive, "not-a-checksum")).toBe(false);
+    expect(
+      matchesPinnedRcloneVersion(
+        `rclone ${RCLONE_VERSION}\n- os/version: linux`,
+      ),
+    ).toBe(true);
+    expect(matchesPinnedRcloneVersion("rclone v0.0.1")).toBe(false);
+  });
+
   it("scans protected demo targets independently of public entries", () => {
     const targets = getProtectedAssetTargets(REPO_ROOT);
     const post = targets.find(
@@ -56,8 +114,8 @@ describe("protected asset uploader helpers", () => {
     const gallery = targets.find(
       (target) => target.type === "gallery" && target.slug === "protected-demo",
     );
-    expect(post?.files).toEqual(["body.svg", "clip.mp4", "cover.svg"]);
-    expect(gallery?.files).toEqual(["body.svg", "cover.svg"]);
+    expect(post?.files).toEqual(["body.webp", "clip.mp4", "cover.webp"]);
+    expect(gallery?.files).toEqual(["body.webp", "cover.webp"]);
     expect(
       targets.some(
         (target) =>
@@ -66,10 +124,10 @@ describe("protected asset uploader helpers", () => {
     ).toBe(false);
   });
 
-  it("collects video assets for protected targets and keeps public maps image-only", () => {
+  it("collects video assets for protected targets and ignores svg", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "mizuki-scan-"));
     try {
-      const write = (relativePath, content) => {
+      const write = (relativePath: string, content: string) => {
         const fullPath = path.join(root, relativePath);
         fs.mkdirSync(path.dirname(fullPath), { recursive: true });
         fs.writeFileSync(fullPath, content);
@@ -80,6 +138,7 @@ describe("protected asset uploader helpers", () => {
       );
       write("src/content/posts/protected-video/clip.mp4", "video");
       write("src/content/posts/protected-video/poster.webp", "image");
+      write("src/content/posts/protected-video/icon.svg", "svg");
       write("src/content/posts/protected-video/notes.txt", "ignored");
       write(
         "src/content/posts/public-video/index.mdx",
@@ -87,6 +146,7 @@ describe("protected asset uploader helpers", () => {
       );
       write("src/content/posts/public-video/clip.mp4", "video");
       write("src/content/posts/public-video/cover.webp", "image");
+      write("src/content/posts/public-video/icon.svg", "svg");
 
       const result = scanContent(root);
       expect(result.protectedTargets).toEqual([

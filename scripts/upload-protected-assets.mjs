@@ -2,17 +2,22 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { getProtectedAssetTargets } from "../src/integrations/protected-assets-scan.mjs";
 import {
+  PROTECTED_ASSET_BRANCH,
   PROTECTED_ASSETS_BUCKET_NAME,
   PROTECTED_ASSETS_KEY_PREFIX,
 } from "../src/constants/protected.ts";
+import {
+  RCLONE_DOWNLOAD_URL,
+  RCLONE_SHA256,
+  RCLONE_VERSION,
+} from "../src/constants/upload.ts";
 
 const execFileAsync = promisify(execFile);
-const RCLONE_DOWNLOAD_URL =
-  "https://downloads.rclone.org/rclone-current-linux-amd64.zip";
 
 function logInfo(logger, message) {
   if (typeof logger?.info === "function") logger.info(message);
@@ -43,6 +48,23 @@ export function shouldUploadProtectedAssets(env = process.env) {
     ),
   );
   return env.WORKERS_CI === "1" && hasCredentials;
+}
+
+export function shouldUploadProtectedAssetsForBranch(env = process.env) {
+  return firstNonEmpty(env.WORKERS_CI_BRANCH) === PROTECTED_ASSET_BRANCH;
+}
+
+export function verifyRcloneChecksum(buffer, expectedHex) {
+  if (typeof expectedHex !== "string" || !/^[a-f0-9]{64}$/i.test(expectedHex)) {
+    return false;
+  }
+  const actual = createHash("sha256").update(buffer).digest("hex");
+  return actual === expectedHex.toLowerCase();
+}
+
+export function matchesPinnedRcloneVersion(output) {
+  const escaped = RCLONE_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^rclone ${escaped}(?:\\s|$)`, "m").test(String(output));
 }
 
 function resolveCredentials(env = process.env) {
@@ -89,17 +111,28 @@ function findRcloneBinary(dir) {
   return undefined;
 }
 
-async function testRcloneBinary(binaryPath) {
+async function readRcloneVersionOutput(binaryPath) {
   try {
-    await execFileAsync(binaryPath, ["version"], { maxBuffer: 1024 * 1024 });
-    return true;
+    const { stdout } = await execFileAsync(binaryPath, ["version"], {
+      maxBuffer: 1024 * 1024,
+    });
+    return String(stdout);
   } catch {
-    return false;
+    return null;
   }
 }
 
-async function ensureRclone(root, logger) {
-  const configured = firstNonEmpty(process.env.RCLONE_BIN);
+async function testRcloneBinary(binaryPath) {
+  return (await readRcloneVersionOutput(binaryPath)) !== null;
+}
+
+async function testPinnedRcloneBinary(binaryPath) {
+  const output = await readRcloneVersionOutput(binaryPath);
+  return output !== null && matchesPinnedRcloneVersion(output);
+}
+
+async function ensureRclone(root, logger, env = process.env) {
+  const configured = firstNonEmpty(env.RCLONE_BIN);
   if (configured) {
     if (!(await testRcloneBinary(configured))) {
       throw new Error(`RCLONE_BIN is not executable: ${configured}`);
@@ -107,7 +140,7 @@ async function ensureRclone(root, logger) {
     return configured;
   }
 
-  if (await testRcloneBinary("rclone")) return "rclone";
+  if (await testPinnedRcloneBinary("rclone")) return "rclone";
 
   if (process.platform !== "linux" || process.arch !== "x64") {
     throw new Error(
@@ -115,22 +148,31 @@ async function ensureRclone(root, logger) {
     );
   }
 
-  const cacheDir = path.join(root, ".cache", "rclone");
+  const cacheDir = path.join(root, ".cache", "rclone", RCLONE_VERSION);
   const binaryPath = path.join(cacheDir, "rclone");
-  if (fs.existsSync(binaryPath) && (await testRcloneBinary(binaryPath))) {
+  if (fs.existsSync(binaryPath) && (await testPinnedRcloneBinary(binaryPath))) {
     return binaryPath;
   }
 
   await fsp.mkdir(cacheDir, { recursive: true });
   const zipPath = path.join(cacheDir, "rclone.zip");
   const extractDir = path.join(cacheDir, `extract-${Date.now()}`);
-  logInfo(logger, "Installing rclone for protected asset upload...");
+  logInfo(
+    logger,
+    `Installing rclone ${RCLONE_VERSION} for protected asset upload...`,
+  );
   try {
     const response = await fetch(RCLONE_DOWNLOAD_URL);
     if (!response.ok) {
       throw new Error(`rclone download failed with HTTP ${response.status}`);
     }
-    await fsp.writeFile(zipPath, Buffer.from(await response.arrayBuffer()));
+    const archive = Buffer.from(await response.arrayBuffer());
+    await fsp.writeFile(zipPath, archive);
+    if (!verifyRcloneChecksum(archive, RCLONE_SHA256)) {
+      throw new Error(
+        `rclone ${RCLONE_VERSION} archive failed SHA-256 verification.`,
+      );
+    }
     await fsp.mkdir(extractDir, { recursive: true });
     await execFileAsync("unzip", ["-q", "-o", zipPath, "-d", extractDir], {
       maxBuffer: 10 * 1024 * 1024,
@@ -145,8 +187,10 @@ async function ensureRclone(root, logger) {
     await fsp.rm(extractDir, { recursive: true, force: true });
   }
 
-  if (!(await testRcloneBinary(binaryPath))) {
-    throw new Error("installed rclone binary failed to start");
+  if (!(await testPinnedRcloneBinary(binaryPath))) {
+    throw new Error(
+      `installed rclone binary failed to start or does not match ${RCLONE_VERSION}`,
+    );
   }
   return binaryPath;
 }
@@ -171,30 +215,34 @@ function stageProtectedAssets(root, stagingDir) {
   return count;
 }
 
-export async function uploadProtectedAssets({ root, logger } = {}) {
+export async function uploadProtectedAssets({
+  root,
+  logger,
+  env = process.env,
+} = {}) {
   const projectRoot = root ?? process.cwd();
-  if (!shouldUploadProtectedAssets()) {
+  if (!shouldUploadProtectedAssets(env)) {
     logInfo(logger, "Skipping protected asset upload (not enabled).");
     return { skipped: true, uploaded: 0 };
   }
 
-  const branch = firstNonEmpty(process.env.WORKERS_CI_BRANCH);
-  const targetBranch = firstNonEmpty(process.env.PROTECTED_ASSET_BRANCH);
-  if (branch && targetBranch && branch !== targetBranch) {
-    logInfo(
+  const branch = firstNonEmpty(env.WORKERS_CI_BRANCH);
+  if (env.WORKERS_CI === "1" && !branch) {
+    logWarn(
       logger,
-      `Skipping protected asset upload for branch "${branch}" (expected "${targetBranch}").`,
+      `WORKERS_CI_BRANCH is not set in Workers CI; skipping protected asset upload (only ${PROTECTED_ASSET_BRANCH}).`,
     );
     return { skipped: true, uploaded: 0 };
   }
-  if (branch && !targetBranch) {
-    logWarn(
+  if (!shouldUploadProtectedAssetsForBranch(env)) {
+    logInfo(
       logger,
-      "PROTECTED_ASSET_BRANCH is not set; uploading protected assets from every branch.",
+      `Skipping protected asset upload for branch "${branch ?? "(unset)"}" (only ${PROTECTED_ASSET_BRANCH}).`,
     );
+    return { skipped: true, uploaded: 0 };
   }
 
-  const credentials = resolveCredentials();
+  const credentials = resolveCredentials(env);
   if (
     !credentials.endpoint ||
     !credentials.accessKeyId ||
@@ -223,15 +271,14 @@ export async function uploadProtectedAssets({ root, logger } = {}) {
   fs.rmSync(stagingDir, { recursive: true, force: true });
   try {
     const staged = stageProtectedAssets(projectRoot, stagingDir);
-    const rcloneBinary = await ensureRclone(projectRoot, logger);
+    const rcloneBinary = await ensureRclone(projectRoot, logger, env);
     const rcloneEnv = {
-      ...process.env,
-      RCLONE_CONFIG_R2_TYPE:
-        firstNonEmpty(process.env.RCLONE_CONFIG_R2_TYPE) ?? "s3",
+      ...env,
+      RCLONE_CONFIG_R2_TYPE: firstNonEmpty(env.RCLONE_CONFIG_R2_TYPE) ?? "s3",
       RCLONE_CONFIG_R2_PROVIDER:
-        firstNonEmpty(process.env.RCLONE_CONFIG_R2_PROVIDER) ?? "Cloudflare",
+        firstNonEmpty(env.RCLONE_CONFIG_R2_PROVIDER) ?? "Cloudflare",
       RCLONE_CONFIG_R2_REGION:
-        firstNonEmpty(process.env.RCLONE_CONFIG_R2_REGION) ?? "auto",
+        firstNonEmpty(env.RCLONE_CONFIG_R2_REGION) ?? "auto",
       RCLONE_CONFIG_R2_ENDPOINT: credentials.endpoint,
       RCLONE_CONFIG_R2_ACCESS_KEY_ID: credentials.accessKeyId,
       RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: credentials.secretAccessKey,

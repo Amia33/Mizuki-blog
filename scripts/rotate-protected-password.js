@@ -58,5 +58,6 @@ fs.writeFileSync(filePath, updated);
 console.log(`Updated: ${filePath}`);
 console.log(
   `Now run the cron project purge script to invalidate old grants:\n` +
-    `  pnpm purge-grants -- --type ${type} --slug ${slug}`,
+    `  pnpm purge-grants -- --type ${type} --slug ${slug}\n` +
+    `The cron project script uses the local cf CLI (cf auth login or CLOUDFLARE_API_TOKEN required) and supports --dry-run.`,
 );
