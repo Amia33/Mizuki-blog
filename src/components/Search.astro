@@ -75,6 +75,7 @@ import { i18n } from "@i18n/translation";
 <script>
   import type { SearchResult } from "@/types/search";
   import { isPagefindDev, loadPagefind } from "@utils/pagefind-client";
+  import { sanitizePagefindExcerpt } from "@utils/search-excerpt";
 
   document.addEventListener("astro:page-load", () => {
     const panel = document.getElementById("search-panel");
@@ -139,7 +140,7 @@ import { i18n } from "@i18n/translation";
 
         const excerpt = document.createElement("div");
         excerpt.className = "search-result-excerpt";
-        excerpt.innerHTML = item.excerpt;
+        excerpt.innerHTML = sanitizePagefindExcerpt(item.excerpt);
 
         anchor.appendChild(title);
         anchor.appendChild(excerpt);
