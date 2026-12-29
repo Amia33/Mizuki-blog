@@ -21,6 +21,7 @@ export default defineConfig({
       IMAGES: bindings.images(),
       PROTECTED_ASSETS: bindings.r2({ name: PROTECTED_ASSETS_BUCKET_NAME }),
       AUTH_DB: bindings.d1({ id: "08239fa0-71ab-443c-8250-fc63abc98802" }),
+      // Per IP+type+slug: 5 unlock requests per minute.
       UNLOCK_LIMITER: bindings.rateLimit({
         namespace: "2886",
         simple: { limit: 5, period: 60 },

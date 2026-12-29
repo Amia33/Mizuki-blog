@@ -13,6 +13,7 @@ import {
   verifyWithVerifier,
 } from "@utils/protected-auth";
 import { getProtectedTarget } from "@utils/protected-content";
+import { readBoundedText } from "@utils/protected-http";
 
 const MAX_BODY_BYTES = 4096;
 const runtimeEnv = env as unknown as ProtectedAuthEnv;
@@ -37,24 +38,20 @@ export const POST: APIRoute = async ({ request, session }) => {
   }
 
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin || origin !== new URL(request.url).origin) {
     return jsonResponse(403, { ok: false, error: "invalid" });
   }
 
-  let rawBody: string;
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse(400, { ok: false, error: "invalid" });
-  }
-
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(413, { ok: false, error: "unavailable" });
+  const body = await readBoundedText(request, MAX_BODY_BYTES);
+  if (!body.ok) {
+    return body.reason === "too_large"
+      ? jsonResponse(413, { ok: false, error: "unavailable" })
+      : jsonResponse(400, { ok: false, error: "invalid" });
   }
 
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(rawBody);
+    parsedJson = JSON.parse(body.text);
   } catch {
     return jsonResponse(400, { ok: false, error: "invalid" });
   }
@@ -81,17 +78,6 @@ export const POST: APIRoute = async ({ request, session }) => {
     return jsonResponse(200, { ok: false, error: "invalid" });
   }
 
-  try {
-    const limit = await runtimeEnv.UNLOCK_LIMITER.limit({
-      key: `${input.type}:${input.slug}`,
-    });
-    if (!limit.success) {
-      return jsonResponse(429, { ok: false, error: "rate_limited" });
-    }
-  } catch {
-    return jsonResponse(503, { ok: false, error: "unavailable" });
-  }
-
   const turnstile = await verifyTurnstile(
     runtimeEnv,
     input.turnstileToken,
@@ -102,6 +88,17 @@ export const POST: APIRoute = async ({ request, session }) => {
   }
   if (turnstile !== "ok") {
     return jsonResponse(200, { ok: false, error: "invalid" });
+  }
+
+  try {
+    const limit = await runtimeEnv.UNLOCK_LIMITER.limit({
+      key: `${clientIp}:${input.type}:${input.slug}`,
+    });
+    if (!limit.success) {
+      return jsonResponse(429, { ok: false, error: "rate_limited" });
+    }
+  } catch {
+    return jsonResponse(503, { ok: false, error: "unavailable" });
   }
 
   const outcome = await verifyWithVerifier(runtimeEnv, {

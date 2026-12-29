@@ -38,6 +38,11 @@ const TEST_VIDEO_BYTES = new Uint8Array(
     path.join(REPO_ROOT, "src/content/posts/protected-demo/clip.mp4"),
   ),
 );
+const TEST_POST_BODY_WEBP = new Uint8Array(
+  fs.readFileSync(
+    path.join(REPO_ROOT, "src/content/posts/protected-demo/body.webp"),
+  ),
+);
 
 type MockWorker = {
   miniflareConfig: {
@@ -203,6 +208,7 @@ async function unlockRequest(
     headers?: Record<string, string>;
     payload?: Record<string, unknown>;
     rawBody?: string;
+    omitOrigin?: boolean;
   } = {},
 ): Promise<ServerResponse> {
   const payload = {
@@ -217,7 +223,7 @@ async function unlockRequest(
     redirect: "manual",
     headers: {
       "content-type": "application/json",
-      origin,
+      ...(options.omitOrigin ? {} : { origin }),
       "cf-connecting-ip": "203.0.113.5",
       ...options.headers,
     },
@@ -262,11 +268,11 @@ function readProtectedHash(type: "post" | "gallery"): string {
 async function seedProtectedAssets() {
   const env = await worker.getEnv();
   const fixtures: Array<["post" | "gallery", string, string]> = [
-    ["post", "protected-demo", "cover.svg"],
-    ["post", "protected-demo", "body.svg"],
+    ["post", "protected-demo", "cover.webp"],
+    ["post", "protected-demo", "body.webp"],
     ["post", "protected-demo", "clip.mp4"],
-    ["gallery", "protected-demo", "cover.svg"],
-    ["gallery", "protected-demo", "body.svg"],
+    ["gallery", "protected-demo", "cover.webp"],
+    ["gallery", "protected-demo", "body.webp"],
   ];
   for (const [type, slug, file] of fixtures) {
     const sourceBase = type === "post" ? "posts" : "gallery";
@@ -379,6 +385,9 @@ describe("protected listings, routes, and leak checks", () => {
       expect(html).toContain("unlock-form");
       expect(html).toContain("demo password");
       expect(html).toContain("Protected content");
+      expect(html).toMatch(
+        /<meta name="robots" content="noindex, nofollow, noarchive"\s*\/?>/,
+      );
       expect(html).not.toContain("passwordHash");
       expect(html).not.toContain("argon2id");
       expect(html).not.toContain("SECRET_PROTECTED_BODY_MARKER");
@@ -563,8 +572,8 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(html).toContain("SECRET_PROTECTED_BODY_MARKER");
     expect(html).toContain("Protected Demo Post");
     expect(html).not.toContain("passwordHash");
-    expect(html).toContain("/media/post/protected-demo/cover.svg");
-    expect(html).toContain("/media/post/protected-demo/body.svg");
+    expect(html).toContain("/media/post/protected-demo/cover.webp");
+    expect(html).toContain("/media/post/protected-demo/body.webp");
     expect(html).toContain("/media/post/protected-demo/clip.mp4");
     expect(html).not.toContain("/_astro/clip");
     expect(html).not.toContain("SECRET_PROTECTED_ASSET_POST_COVER");
@@ -595,8 +604,8 @@ describe("unlock endpoint, session, and verifier contract", () => {
     expect(galleryAllowed.status).toBe(200);
     const galleryHtml = await galleryAllowed.text();
     expect(galleryHtml).toContain("SECRET_PROTECTED_GALLERY_BODY_MARKER");
-    expect(galleryHtml).toContain("/media/gallery/protected-demo/cover.svg");
-    expect(galleryHtml).toContain("/media/gallery/protected-demo/body.svg");
+    expect(galleryHtml).toContain("/media/gallery/protected-demo/cover.webp");
+    expect(galleryHtml).toContain("/media/gallery/protected-demo/body.webp");
     expect(galleryHtml).not.toContain("SECRET_PROTECTED_ASSET_GALLERY_COVER");
     expect(galleryHtml).not.toContain("SECRET_PROTECTED_ASSET_GALLERY_BODY");
 
@@ -610,13 +619,17 @@ describe("unlock endpoint, session, and verifier contract", () => {
     );
 
     const galleryMedia = await server.fetch(
-      "/media/gallery/protected-demo/cover.svg",
+      "/media/gallery/protected-demo/cover.webp",
       { redirect: "manual", headers: { cookie: rotated.pair } },
     );
     expect(galleryMedia.status).toBe(200);
-    expect(galleryMedia.headers.get("content-type")).toBe("image/svg+xml");
-    expect(await galleryMedia.text()).toContain(
-      "SECRET_PROTECTED_ASSET_GALLERY_COVER",
+    expect(galleryMedia.headers.get("content-type")).toBe("image/webp");
+    expect(new Uint8Array(await galleryMedia.arrayBuffer())).toEqual(
+      new Uint8Array(
+        fs.readFileSync(
+          path.join(REPO_ROOT, "src/content/gallery/protected-demo/cover.webp"),
+        ),
+      ),
     );
   });
 
@@ -674,6 +687,9 @@ describe("unlock endpoint, session, and verifier contract", () => {
     });
     expect(wrongOrigin.status).toBe(403);
 
+    const missingOrigin = await unlockRequest({ omitOrigin: true });
+    expect(missingOrigin.status).toBe(403);
+
     const invalidIp = await unlockRequest({
       headers: { "cf-connecting-ip": "not-an-ip" },
     });
@@ -701,45 +717,59 @@ describe("unlock endpoint, session, and verifier contract", () => {
 
   it("serves a placeholder until authorized, then streams private R2 object bytes", async () => {
     const placeholder = await server.fetch(
-      "/media/post/protected-demo/body.svg",
+      "/media/post/protected-demo/body.webp",
       { redirect: "manual" },
     );
     expect(placeholder.status).toBe(200);
-    expect(placeholder.headers.get("content-type")).toBe(
-      "image/svg+xml; charset=utf-8",
-    );
+    expect(placeholder.headers.get("content-type")).toBe("image/webp");
     expect(placeholder.headers.get("cache-control")).toBe("no-store");
     expect(placeholder.headers.get("x-robots-tag")).toBe(
       "noindex, nofollow, noarchive",
     );
-    const placeholderBody = await placeholder.text();
-    expect(placeholderBody).toContain("Protected media");
-    expect(placeholderBody).not.toContain("SECRET_PROTECTED_ASSET");
+    const placeholderBody = new Uint8Array(await placeholder.arrayBuffer());
+    expect(new TextDecoder().decode(placeholderBody.slice(0, 4))).toBe("RIFF");
+    expect(new TextDecoder().decode(placeholderBody.slice(8, 12))).toBe("WEBP");
+    expect(Buffer.from(placeholderBody).toString("latin1")).not.toContain(
+      "SECRET_PROTECTED_ASSET",
+    );
+
+    const svgPlaceholder = await server.fetch(
+      "/media/post/protected-demo/cover.svg",
+      { redirect: "manual" },
+    );
+    expect(svgPlaceholder.status).toBe(200);
+    expect(svgPlaceholder.headers.get("content-type")).toBe("image/webp");
+    const svgBody = new Uint8Array(await svgPlaceholder.arrayBuffer());
+    expect(new TextDecoder().decode(svgBody.slice(0, 4))).toBe("RIFF");
+    expect(new TextDecoder().decode(svgBody.slice(8, 12))).toBe("WEBP");
 
     const unknownAsset = await server.fetch(
-      "/media/post/protected-demo/missing.svg",
+      "/media/post/protected-demo/missing.webp",
       { redirect: "manual" },
     );
     expect(unknownAsset.status).toBe(200);
-    expect(await unknownAsset.text()).not.toContain("SECRET_PROTECTED_ASSET");
+    expect(unknownAsset.headers.get("content-type")).toBe("image/webp");
+    expect(
+      Buffer.from(await unknownAsset.arrayBuffer()).toString("latin1"),
+    ).not.toContain("SECRET_PROTECTED_ASSET");
 
     const wrongType = await server.fetch(
-      "/media/page/protected-demo/body.svg",
+      "/media/page/protected-demo/body.webp",
       { redirect: "manual" },
     );
     expect(wrongType.status).toBe(200);
-    expect(await wrongType.text()).toContain("Protected media");
+    expect(wrongType.headers.get("content-type")).toBe("image/webp");
 
     const unlock = await unlockRequest();
     expect(unlock.status).toBe(200);
     const cookie = sessionCookie(unlock)!;
 
-    const media = await server.fetch("/media/post/protected-demo/body.svg", {
+    const media = await server.fetch("/media/post/protected-demo/body.webp", {
       redirect: "manual",
       headers: { cookie: cookie.pair },
     });
     expect(media.status).toBe(200);
-    expect(media.headers.get("content-type")).toBe("image/svg+xml");
+    expect(media.headers.get("content-type")).toBe("image/webp");
     expect(media.headers.get("content-disposition")).toBe("inline");
     expect(media.headers.get("cache-control")).toBe("private, max-age=60");
     expect(media.headers.get("vary")).toBe("Cookie");
@@ -749,12 +779,23 @@ describe("unlock endpoint, session, and verifier contract", () => {
     );
     expect(media.headers.get("x-content-type-options")).toBe("nosniff");
     expect(media.headers.get("etag")).toBeTruthy();
-    expect(await media.text()).toContain("SECRET_PROTECTED_ASSET_POST_BODY");
+    expect(new Uint8Array(await media.arrayBuffer())).toEqual(
+      TEST_POST_BODY_WEBP,
+    );
+
+    const svgAuthorized = await server.fetch(
+      "/media/post/protected-demo/cover.svg",
+      { redirect: "manual", headers: { cookie: cookie.pair } },
+    );
+    expect(svgAuthorized.status).toBe(200);
+    expect(svgAuthorized.headers.get("content-type")).toBe("image/webp");
 
     const directPrefix = await server.fetch(
-      "/_protected-assets/post/protected-demo/body.svg",
+      "/_protected-assets/post/protected-demo/body.webp",
     );
-    expect(await directPrefix.text()).not.toContain("SECRET_PROTECTED_ASSET");
+    expect(
+      Buffer.from(await directPrefix.arrayBuffer()).toString("latin1"),
+    ).not.toContain("SECRET_PROTECTED_ASSET");
   });
 
   it("serves byte ranges for authorized protected video assets", async () => {
@@ -764,9 +805,7 @@ describe("unlock endpoint, session, and verifier contract", () => {
       headers: { range: "bytes=0-9" },
     });
     expect(placeholder.status).toBe(200);
-    expect(placeholder.headers.get("content-type")).toBe(
-      "image/svg+xml; charset=utf-8",
-    );
+    expect(placeholder.headers.get("content-type")).toBe("image/webp");
 
     const unlock = await unlockRequest();
     expect(unlock.status).toBe(200);
@@ -812,10 +851,13 @@ describe("unlock endpoint, session, and verifier contract", () => {
     );
   });
 
-  it("enforces the per-slug Workers Rate Limiting binding", async () => {
+  it("enforces the per-IP and per-slug Workers Rate Limiting binding", async () => {
     let sawRateLimit = false;
     for (let index = 0; index < 8; index += 1) {
+      const turnstileBefore = turnstileRequests;
+      const verifierBefore = verifierRequests.length;
       const response = await unlockRequest({
+        headers: { "cf-connecting-ip": "203.0.113.10" },
         payload: { password: "WrongPass123!" },
       });
       if (response.status === 429) {
@@ -824,11 +866,71 @@ describe("unlock endpoint, session, and verifier contract", () => {
           ok: false,
           error: "rate_limited",
         });
+        expect(turnstileRequests).toBe(turnstileBefore + 1);
+        expect(verifierRequests.length).toBe(verifierBefore);
         break;
       }
       expect(response.status).toBe(200);
     }
     expect(sawRateLimit).toBe(true);
-    expect(verifierRequests.length).toBeLessThanOrEqual(5);
+    expect(verifierRequests.length).toBe(5);
+
+    const verifierBeforeOtherIp = verifierRequests.length;
+    const otherIp = await unlockRequest({
+      headers: { "cf-connecting-ip": "203.0.113.11" },
+    });
+    expect(otherIp.status).toBe(200);
+    expect(await otherIp.json()).toEqual({
+      ok: true,
+      redirect: "/posts/protected-demo",
+    });
+    expect(verifierRequests.length).toBe(verifierBeforeOtherIp + 1);
+  });
+
+  it("does not consume limiter budget for Turnstile failures", async () => {
+    for (let index = 0; index < 6; index += 1) {
+      const response = await unlockRequest({
+        payload: { turnstileToken: "fail-turnstile" },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: false, error: "invalid" });
+      expect(verifierRequests).toHaveLength(0);
+    }
+    expect(turnstileRequests).toBe(6);
+
+    const valid = await unlockRequest();
+    expect(valid.status).toBe(200);
+    expect(await valid.json()).toEqual({
+      ok: true,
+      redirect: "/posts/protected-demo",
+    });
+    expect(verifierRequests).toHaveLength(1);
+  });
+
+  it("does not consume limiter budget for invalid schema, origin, or oversized bodies", async () => {
+    for (let index = 0; index < 6; index += 1) {
+      expect(
+        (
+          await unlockRequest({
+            headers: { origin: "https://evil.test" },
+          })
+        ).status,
+      ).toBe(403);
+      expect((await unlockRequest({ rawBody: "x".repeat(5000) })).status).toBe(
+        413,
+      );
+      expect((await unlockRequest({ payload: { extra: "nope" } })).status).toBe(
+        400,
+      );
+    }
+    expect(turnstileRequests).toBe(0);
+    expect(verifierRequests).toHaveLength(0);
+
+    const valid = await unlockRequest();
+    expect(valid.status).toBe(200);
+    expect(await valid.json()).toEqual({
+      ok: true,
+      redirect: "/posts/protected-demo",
+    });
   });
 });
