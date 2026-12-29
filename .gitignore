@@ -173,5 +173,3 @@ vite.config.ts.timestamp-*
 !.env.example
 
 .commandcode
-upstream/
-features.md
